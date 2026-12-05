@@ -1,20 +1,25 @@
 """Compares squish / pad / crop resizing for the object classifier alone (not submitted).
 
-Usage: python exp_resize.py [--epochs 40] [--seeds 0 1 2]
+Usage: python experiments/exp_resize.py [--epochs 40] [--seeds 0 1 2]
 """
 from __future__ import annotations
 
 import argparse
 import statistics
+import sys
 import time
 from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 from A4codes import RESIZE_MODES, IMAGE_SIZE, load_labelled_folder, object_accuracy, train_object_classifier
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--data-root", type=Path, default=Path("data"))
+    parser.add_argument("--data-root", type=Path, default=_ROOT / "data")
     parser.add_argument("--epochs", type=int, default=40)
     parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     parser.add_argument("--modes", nargs="+", default=list(RESIZE_MODES))
