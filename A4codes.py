@@ -1177,6 +1177,7 @@ def train_domain_adaptive(
     return best
 
 
+@torch.no_grad()
 def _score_cnn_domain(
     clf: DomainClassifier, images: torch.Tensor, batch_size: int = 256
 ) -> torch.Tensor:
@@ -1421,9 +1422,50 @@ def domain_accuracy(
 # Assignment entry points
 # ---------------------------------------------------------------------------
 
-def learn(path_to_in_domain: str, path_to_out_domain: str) -> Any:
-    raise NotImplementedError("learn() is not implemented yet")
+# Final object classifier settings (see results/object/result.txt, Experiment 6).
+OBJECT_SETTINGS: dict[str, Any] = dict(
+    size=IMAGE_SIZE, resize_mode="squish", epochs=40, augment=("flip",), label_smoothing=0.1, n_models=3, tta=True,
+)
 
 
-def compute_accuracy(path_to_eval_folder: str, model: Any) -> float:
-    raise NotImplementedError("compute_accuracy() is not implemented yet")
+@dataclass
+class A4Model:
+    # The full system: an object classifier plus a domain gate that sends out-of-domain images to a random guess.
+    obj: ObjectClassifier
+    dom: DomainClassifier
+
+
+def learn(path_to_in_domain: str, path_to_out_domain: str) -> A4Model:
+    # Trains the object classifier on the labelled in-domain folder and the domain classifier on both folders.
+    images, labels, class_names = load_labelled_folder(
+        path_to_in_domain, OBJECT_SETTINGS["size"], OBJECT_SETTINGS["resize_mode"]
+    )
+    obj = train_object_classifier(images, labels, class_names, seed=RANDOM_SEED, **OBJECT_SETTINGS)
+    dom = train_domain_from_folders(path_to_in_domain, path_to_out_domain, seed=RANDOM_SEED, adaptive=True)
+    return A4Model(obj, dom)
+
+
+@torch.no_grad()
+def predict_labels(model: A4Model, data_dir: str | Path) -> tuple[torch.Tensor, torch.Tensor]:
+    # Predicts a class index for every image under data_dir/<class_name>/; returns (predictions, true labels).
+    # Images the domain gate flags as out-of-domain get a uniformly random class (fixed seed).
+    obj_images, eval_labels, eval_names = load_labelled_folder(data_dir, model.obj.size, model.obj.resize_mode)
+    dom_images, _, _ = load_labelled_folder(data_dir, model.dom.size, model.dom.resize_mode)
+
+    name_to_idx = {name: i for i, name in enumerate(model.obj.class_names)}
+    folder_to_train = torch.tensor([name_to_idx.get(name, -1) for name in eval_names], dtype=torch.long)
+    true_labels = folder_to_train[eval_labels]
+
+    preds = predict_proba(model.obj, obj_images).argmax(dim=1)
+    gated = predict_domain_score(model.dom, dom_images) >= model.dom.threshold
+    n_gated = int(gated.sum().item())
+    if n_gated > 0:
+        g = torch.Generator().manual_seed(RANDOM_SEED)
+        preds[gated] = torch.randint(0, len(model.obj.class_names), (n_gated,), generator=g)
+    return preds, true_labels
+
+
+def compute_accuracy(path_to_eval_folder: str, model: A4Model) -> float:
+    # Fraction of images in the labelled eval folder whose predicted class matches their folder name.
+    preds, true_labels = predict_labels(model, path_to_eval_folder)
+    return (preds == true_labels).float().mean().item()
