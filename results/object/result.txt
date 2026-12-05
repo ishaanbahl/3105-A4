@@ -3,7 +3,7 @@ Object classifier experiments
 
 Experiment 1: resize mode (squish vs pad vs crop)
 -------------------------------------------------
-Command: python exp_resize.py
+Command: python experiments/object/exp_resize.py
 Setup:   SmallCNN (4 conv blocks, width 32, dropout 0.3), 64x64 images, no augmentation
          Adam lr=1e-3, weight_decay=1e-4, batch 32, 40 epochs, cosine LR schedule
          seeds 0, 1, 2; Apple MPS
@@ -39,7 +39,7 @@ Next: data augmentation to reduce overfitting; re-check resize modes afterwards.
 
 Experiment 2: data augmentation
 -------------------------------
-Command: python exp_augment.py
+Command: python experiments/object/exp_augment.py
 Setup:   same as Experiment 1, resize = squish; augmentation applied per batch during training only
          flip  = random left-right mirror (p = 0.5)
          crop  = random zoom keeping 60-100% of width and height + random shift (reflection fill)
@@ -82,7 +82,7 @@ Next: try a milder zoom (80-100%) and longer training.
 
 Experiment 3: gentle zoom and longer training
 ---------------------------------------------
-Command: python exp_augment.py --set gentle
+Command: python experiments/object/exp_augment.py --set gentle
 Setup:   same as Experiment 2; crop zoom range narrowed to 80-100% of width and height
 
 Raw runs:
@@ -114,7 +114,7 @@ Decision: flip only, 40 epochs (best accuracy tied, half the training time, simp
 
 Experiment 4: image size
 ------------------------
-Command: python exp_improve.py --stage size
+Command: python experiments/object/exp_improve.py --stage size
 Setup:   flip augmentation, 40 epochs, otherwise as Experiment 1; seeds 0, 10, 20
 
 Raw runs:
@@ -145,7 +145,7 @@ Decision: keep 64px.
 
 Experiment 5: regularization tricks
 -----------------------------------
-Command: python exp_improve.py --stage tricks --size 64
+Command: python experiments/object/exp_improve.py --stage tricks --size 64
 Setup:   base = flip, 64px, 40 epochs; seeds 0, 10, 20
          label smoothing 0.1 = targets 0.9 on the true class, 0.1 spread over all classes
          trivialaugment = torchvision TrivialAugmentWide, one random op per image, before flip
@@ -188,7 +188,7 @@ Decision: flip + label smoothing 0.1.
 
 Experiment 6: test-time flip and committee (ensemble)
 -----------------------------------------------------
-Command: python exp_improve.py --stage ensemble --size 64 --augment flip --label-smoothing 0.1
+Command: python experiments/object/exp_improve.py --stage ensemble --size 64 --augment flip --label-smoothing 0.1
 Setup:   base = flip + label smoothing 0.1, 64px, 40 epochs; seeds 0, 10, 20
          test-time flip = average probabilities of the image and its mirror
          3-model committee = 3 nets trained with seeds s, s+1, s+2; probabilities averaged
@@ -226,7 +226,7 @@ Decision (final object classifier): squish 64px, SmallCNN, flip + label smoothin
 
 Experiment 7: bigger models, SGD and long training (screen, seed 0 only)
 ------------------------------------------------------------------------
-Command: python exp_improve.py --stage big --seeds 0
+Command: python experiments/object/exp_improve.py --stage big --seeds 0
 Setup:   64px, flip + zoom (80-100%) + label smoothing 0.1, 150 epochs unless noted
          sgd = SGD momentum 0.9 nesterov, lr 0.05, weight decay 5e-4
          resnet = SmallResNet: 3x3 stem + 4 stages x 2 residual blocks (32-256 channels), 2.8M params

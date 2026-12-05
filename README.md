@@ -10,9 +10,10 @@ In-domain classifier that should perform poorly on out-of-domain images (Office-
 ├── requirements.txt        # submit
 ├── A4report.pdf            # submit (write later)
 ├── experiments/            # local harnesses (do not submit)
-│   ├── run_eval.py
-│   ├── run_domain_eval.py
-│   └── exp_resize.py
+│   ├── object/             # object classifier only: exp_resize, exp_augment, exp_improve
+│   ├── domain/             # domain classifier only: sweep_domain_*, run_domain_eval
+│   └── combined/           # both together: run_eval, compare_gate_strategies, run_auto_budget
+├── results/                # experiment outputs, same object/ domain/ combined/ split
 ├── data/                   # unzipped A4data.zip (gitignored)
 │   ├── in-domain-train/
 │   ├── out-domain-train/
@@ -70,9 +71,9 @@ If `python` is not found on Windows, try `py -m venv .venv` instead.
 With the venv activated, from the repo root:
 
 ```bash
-python experiments/run_eval.py
-python experiments/run_domain_eval.py
-python experiments/exp_resize.py
+python experiments/combined/run_eval.py
+python experiments/domain/run_domain_eval.py
+python experiments/object/exp_resize.py
 ```
 
 Graders will call:

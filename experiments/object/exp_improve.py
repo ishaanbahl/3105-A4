@@ -1,10 +1,10 @@
 """Tries image size, extra regularization tricks, and ensembling for the object classifier (not submitted).
 
 Usage:
-  python experiments/exp_improve.py --stage size
-  python experiments/exp_improve.py --stage tricks   --size 96
-  python experiments/exp_improve.py --stage big --seeds 0
-  python experiments/exp_improve.py --stage ensemble --size 96 --augment trivial flip --label-smoothing 0.1 --mixup 0.2
+  python experiments/object/exp_improve.py --stage size
+  python experiments/object/exp_improve.py --stage tricks   --size 96
+  python experiments/object/exp_improve.py --stage big --seeds 0
+  python experiments/object/exp_improve.py --stage ensemble --size 96 --augment trivial flip --label-smoothing 0.1 --mixup 0.2
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import time
 import sys
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parents[1]
+_ROOT = Path(__file__).resolve().parents[2]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 

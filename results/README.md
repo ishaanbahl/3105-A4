@@ -2,9 +2,10 @@
 
 Local experiment outputs (not submitted to Brightspace).
 
-## Files
-- `domain_fpr_sweep_latest.md` / `.csv` — newest domain max_fpr sweep
-- `domain_fpr_sweep_YYYYMMDD_HHMMSS.csv` — timestamped copies
+## Folders
+- `object/` — object classifier experiments (`result.txt`: resize, augmentation, size, tricks, ensemble, bigger models)
+- `domain/` — domain classifier sweeps (`domain_*_latest.md` / `.csv` newest, `domain_*_YYYYMMDD_HHMMSS.csv` timestamped copies)
+- `combined/` — both classifiers together (`gate_strategies_*`, `auto_budget_*`)
 
 ## Assignment success (what actually matters)
 Graders do **not** score domain accuracy, FPR, or FNR.
