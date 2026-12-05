@@ -1,8 +1,13 @@
 from __future__ import annotations
 
 import argparse
+import sys
 import time
 from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 from A4codes import compute_accuracy, learn
 
@@ -12,7 +17,7 @@ def main() -> None:
     parser.add_argument(
         "--data-root",
         type=Path,
-        default=Path("data"),
+        default=_ROOT / "data",
         help="Directory containing in/out-domain train/eval folders",
     )
     args = parser.parse_args()

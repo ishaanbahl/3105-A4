@@ -1,13 +1,18 @@
 """Compares data augmentation settings for the object classifier alone (not submitted).
 
-Usage: python exp_augment.py [--set first|gentle] [--seeds 0 1 2]
+Usage: python experiments/exp_augment.py [--set first|gentle] [--seeds 0 1 2]
 """
 from __future__ import annotations
 
 import argparse
 import statistics
 import time
+import sys
 from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 from A4codes import load_labelled_folder, object_accuracy, train_object_classifier
 
