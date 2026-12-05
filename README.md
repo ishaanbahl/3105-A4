@@ -5,14 +5,17 @@ In-domain classifier that should perform poorly on out-of-domain images (Office-
 ## Layout
 
 ```
-3104A4/
-├── A4codes.py          # submit — learn() + compute_accuracy()
-├── requirements.txt    # submit
-├── A4report.pdf        # submit (write later)
-├── run_eval.py         # local test harness (do not submit)
-├── data/               # unzipped A4data.zip (gitignored)
-│   ├── in-domain-train/    # labelled (10 class folders)
-│   ├── out-domain-train/   # unlabelled/...
+3105-A4/
+├── A4codes.py              # submit — learn() + compute_accuracy()
+├── requirements.txt        # submit
+├── A4report.pdf            # submit (write later)
+├── experiments/            # local harnesses (do not submit)
+│   ├── run_eval.py
+│   ├── run_domain_eval.py
+│   └── exp_resize.py
+├── data/                   # unzipped A4data.zip (gitignored)
+│   ├── in-domain-train/
+│   ├── out-domain-train/
 │   ├── in-domain-eval/
 │   └── out-domain-eval/
 └── README.md
@@ -23,8 +26,8 @@ In-domain classifier that should perform poorly on out-of-domain images (Office-
 ### macOS (Terminal)
 
 ```bash
-cd path/to/3104A4
-python3 -m venv .venv
+cd path/to/3105-A4
+python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
@@ -38,7 +41,7 @@ unzip ~/Downloads/A4data.zip -d data
 ### Windows (Command Prompt or PowerShell)
 
 ```bat
-cd path\to\3104A4
+cd path\to\3105-A4
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
@@ -64,18 +67,12 @@ If `python` is not found on Windows, try `py -m venv .venv` instead.
 
 ## Local evaluation
 
-With the venv activated:
-
-**macOS**
+With the venv activated, from the repo root:
 
 ```bash
-python run_eval.py
-```
-
-**Windows**
-
-```bat
-python run_eval.py
+python experiments/run_eval.py
+python experiments/run_domain_eval.py
+python experiments/exp_resize.py
 ```
 
 Graders will call:
@@ -92,4 +89,3 @@ Score: `in_acc - 0.4 * |out_acc - 0.1|` (10 classes → chance ≈ 0.1).
 1. `A4codes.py`
 2. `requirements.txt`
 3. `A4report.pdf`
->>>>>>> ab1f187 (inital project stucture)
