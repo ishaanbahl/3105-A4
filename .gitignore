@@ -24,3 +24,6 @@ venv/
 *.pth
 *.ckpt
 .cache/
+
+# other stuff
+assignment_description.pdf
