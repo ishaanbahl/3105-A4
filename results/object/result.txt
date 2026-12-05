@@ -1,0 +1,248 @@
+Object classifier experiments
+=============================
+
+Experiment 1: resize mode (squish vs pad vs crop)
+-------------------------------------------------
+Command: python experiments/object/exp_resize.py
+Setup:   SmallCNN (4 conv blocks, width 32, dropout 0.3), 64x64 images, no augmentation
+         Adam lr=1e-3, weight_decay=1e-4, batch 32, 40 epochs, cosine LR schedule
+         seeds 0, 1, 2; Apple MPS
+Data:    train = in-domain-train (683 images), evaluated on in-domain-eval and out-domain-eval
+         out-domain accuracy is for the object classifier alone (no domain classifier)
+
+Raw runs:
+squish seed=0  train=0.999  in-eval=0.658  out-eval=0.468  35s
+squish seed=1  train=0.999  in-eval=0.651  out-eval=0.443  33s
+squish seed=2  train=0.999  in-eval=0.647  out-eval=0.422  33s
+pad    seed=0  train=0.999  in-eval=0.653  out-eval=0.466  33s
+pad    seed=1  train=0.999  in-eval=0.642  out-eval=0.449  33s
+pad    seed=2  train=0.999  in-eval=0.644  out-eval=0.439  33s
+crop   seed=0  train=0.999  in-eval=0.655  out-eval=0.439  33s
+crop   seed=1  train=0.999  in-eval=0.653  out-eval=0.439  33s
+crop   seed=2  train=0.999  in-eval=0.667  out-eval=0.441  33s
+
+Summary (mean ± std over 3 seeds):
+| resize | train acc     | in-domain eval acc | out-domain eval acc | train time |
+|--------|---------------|--------------------|---------------------|------------|
+| squish | 0.999 ± 0.000 | 0.652 ± 0.006      | 0.444 ± 0.023       | 34s        |
+| pad    | 0.999 ± 0.000 | 0.646 ± 0.006      | 0.451 ± 0.013       | 33s        |
+| crop   | 0.999 ± 0.000 | 0.658 ± 0.008      | 0.440 ± 0.001       | 33s        |
+
+Findings:
+- In-domain eval differences (~1 point) are within seed-to-seed spread: no clear winner.
+- Train acc 0.999 vs in-domain eval 0.65: heavy overfitting regardless of resize mode.
+- Object classifier alone gets ~0.44 on out-domain, well above the 0.10 target.
+
+Decision: keep squish (tied on accuracy, simplest, never cuts off part of the object).
+Next: data augmentation to reduce overfitting; re-check resize modes afterwards.
+
+
+Experiment 2: data augmentation
+-------------------------------
+Command: python experiments/object/exp_augment.py
+Setup:   same as Experiment 1, resize = squish; augmentation applied per batch during training only
+         flip  = random left-right mirror (p = 0.5)
+         crop  = random zoom keeping 60-100% of width and height + random shift (reflection fill)
+         color = brightness, contrast, saturation each scaled by a random factor in [0.7, 1.3]
+
+Raw runs:
+none                     seed=0  train=0.999  in-eval=0.658  out-eval=0.468  34s
+none                     seed=1  train=0.999  in-eval=0.651  out-eval=0.443  32s
+none                     seed=2  train=0.999  in-eval=0.647  out-eval=0.422  33s
+flip                     seed=0  train=0.997  in-eval=0.696  out-eval=0.489  33s
+flip                     seed=1  train=0.996  in-eval=0.679  out-eval=0.466  33s
+flip                     seed=2  train=0.999  in-eval=0.683  out-eval=0.473  33s
+flip+crop                seed=0  train=0.881  in-eval=0.599  out-eval=0.409  33s
+flip+crop                seed=1  train=0.877  in-eval=0.590  out-eval=0.441  37s
+flip+crop                seed=2  train=0.877  in-eval=0.607  out-eval=0.386  37s
+flip+crop+color          seed=0  train=0.855  in-eval=0.626  out-eval=0.424  36s
+flip+crop+color          seed=1  train=0.823  in-eval=0.584  out-eval=0.420  34s
+flip+crop+color          seed=2  train=0.835  in-eval=0.606  out-eval=0.422  36s
+flip+crop+color, 80 ep   seed=0  train=0.982  in-eval=0.673  out-eval=0.449  71s
+flip+crop+color, 80 ep   seed=1  train=0.963  in-eval=0.658  out-eval=0.460  70s
+flip+crop+color, 80 ep   seed=2  train=0.978  in-eval=0.672  out-eval=0.492  70s
+
+Summary (mean ± std over 3 seeds):
+| augmentation | train acc | in-domain eval acc | out-domain eval acc | train time |
+|---|---|---|---|---|
+| none | 0.999 ± 0.000 | 0.652 ± 0.006 | 0.444 ± 0.023 | 33s |
+| flip | 0.997 ± 0.001 | 0.686 ± 0.009 | 0.476 ± 0.012 | 33s |
+| flip+crop | 0.878 ± 0.003 | 0.599 ± 0.009 | 0.412 ± 0.028 | 36s |
+| flip+crop+color | 0.837 ± 0.016 | 0.605 ± 0.021 | 0.422 ± 0.002 | 35s |
+| flip+crop+color, 80 ep | 0.975 ± 0.010 | 0.668 ± 0.008 | 0.467 ± 0.023 | 70s |
+
+Findings:
+- Flip alone: +3.4 points in-domain (0.652 -> 0.686), the best setting so far.
+- Adding crop at 40 epochs drops in-domain to ~0.60 and train acc to ~0.88: the model has not finished learning.
+- Doubling to 80 epochs recovers to 0.668, still below flip alone.
+- The 60-100% zoom is likely too aggressive (can cut off the object) and/or needs more epochs.
+
+Next: try a milder zoom (80-100%) and longer training.
+
+
+Experiment 3: gentle zoom and longer training
+---------------------------------------------
+Command: python experiments/object/exp_augment.py --set gentle
+Setup:   same as Experiment 2; crop zoom range narrowed to 80-100% of width and height
+
+Raw runs:
+flip, 80 ep              seed=0  train=0.999  in-eval=0.688  out-eval=0.509  65s
+flip, 80 ep              seed=1  train=0.999  in-eval=0.682  out-eval=0.475  64s
+flip, 80 ep              seed=2  train=0.999  in-eval=0.692  out-eval=0.489  64s
+flip+crop 0.8, 40 ep     seed=0  train=0.971  in-eval=0.655  out-eval=0.438  33s
+flip+crop 0.8, 40 ep     seed=1  train=0.949  in-eval=0.636  out-eval=0.447  33s
+flip+crop 0.8, 40 ep     seed=2  train=0.977  in-eval=0.654  out-eval=0.438  35s
+flip+crop 0.8, 80 ep     seed=0  train=0.999  in-eval=0.695  out-eval=0.481  71s
+flip+crop 0.8, 80 ep     seed=1  train=0.999  in-eval=0.673  out-eval=0.441  71s
+flip+crop 0.8, 80 ep     seed=2  train=0.997  in-eval=0.688  out-eval=0.475  71s
+
+Summary (mean ± std over 3 seeds):
+| augmentation | train acc | in-domain eval acc | out-domain eval acc | train time |
+|---|---|---|---|---|
+| flip, 80 ep | 0.999 ± 0.000 | 0.687 ± 0.005 | 0.491 ± 0.017 | 64s |
+| flip+crop 0.8, 40 ep | 0.965 ± 0.015 | 0.649 ± 0.011 | 0.441 ± 0.005 | 34s |
+| flip+crop 0.8, 80 ep | 0.998 ± 0.001 | 0.685 ± 0.011 | 0.466 ± 0.022 | 71s |
+(for reference, Experiment 2: flip, 40 ep = 0.686 ± 0.009)
+
+Findings:
+- flip 40 ep (0.686), flip 80 ep (0.687) and flip + gentle zoom 80 ep (0.685) are tied within noise.
+- Gentle zoom no longer hurts at 80 epochs but does not help either; at 40 epochs it still under-trains (0.649).
+- Doubling epochs gives no gain with flip alone and doubles training time.
+
+Decision: flip only, 40 epochs (best accuracy tied, half the training time, simplest).
+
+
+Experiment 4: image size
+------------------------
+Command: python experiments/object/exp_improve.py --stage size
+Setup:   flip augmentation, 40 epochs, otherwise as Experiment 1; seeds 0, 10, 20
+
+Raw runs:
+flip, 64px                         seed=0   train=0.997  in-eval=0.696  out-eval=0.489  35s
+flip, 64px                         seed=10  train=0.994  in-eval=0.663  out-eval=0.458  33s
+flip, 64px                         seed=20  train=0.994  in-eval=0.654  out-eval=0.415  34s
+flip, 96px                         seed=0   train=0.991  in-eval=0.648  out-eval=0.473  70s
+flip, 96px                         seed=10  train=0.969  in-eval=0.642  out-eval=0.455  94s
+flip, 96px                         seed=20  train=0.972  in-eval=0.632  out-eval=0.439  86s
+flip, 128px                        seed=0   train=0.962  in-eval=0.625  out-eval=0.462  162s
+flip, 128px                        seed=10  train=0.944  in-eval=0.647  out-eval=0.455  180s
+flip, 128px                        seed=20  train=0.950  in-eval=0.619  out-eval=0.445  165s
+
+Summary (mean ± std over 3 seeds):
+| config | train acc | in-domain eval acc | out-domain eval acc | train time |
+|---|---|---|---|---|
+| flip, 64px | 0.995 ± 0.002 | 0.671 ± 0.022 | 0.454 ± 0.037 | 34s |
+| flip, 96px | 0.978 ± 0.012 | 0.641 ± 0.008 | 0.456 ± 0.017 | 83s |
+| flip, 128px | 0.952 ± 0.009 | 0.630 ± 0.015 | 0.454 ± 0.009 | 169s |
+
+Findings:
+- Larger images lower in-domain accuracy (64px 0.671 > 96px 0.641 > 128px 0.630) and take 2.5-5x longer.
+- Train accuracy also drops at larger sizes: the 4-block net's final features cover a smaller share of a larger image.
+- Same config as Experiment 2's "flip" row gives 0.671 here vs 0.686 with seeds 0-2: seed noise is about ±2 points.
+
+Decision: keep 64px.
+
+
+Experiment 5: regularization tricks
+-----------------------------------
+Command: python experiments/object/exp_improve.py --stage tricks --size 64
+Setup:   base = flip, 64px, 40 epochs; seeds 0, 10, 20
+         label smoothing 0.1 = targets 0.9 on the true class, 0.1 spread over all classes
+         trivialaugment = torchvision TrivialAugmentWide, one random op per image, before flip
+         mixup 0.2 = blend pairs of images and their labels with weight ~ Beta(0.2, 0.2)
+
+Raw runs:
+flip, 64px                         seed=0   train=0.997  in-eval=0.696  out-eval=0.489  33s
+flip, 64px                         seed=10  train=0.994  in-eval=0.663  out-eval=0.458  33s
+flip, 64px                         seed=20  train=0.994  in-eval=0.654  out-eval=0.415  32s
++ label smoothing 0.1              seed=0   train=0.997  in-eval=0.696  out-eval=0.515  33s
++ label smoothing 0.1              seed=10  train=0.994  in-eval=0.685  out-eval=0.504  37s
++ label smoothing 0.1              seed=20  train=0.997  in-eval=0.679  out-eval=0.453  42s
++ trivialaugment                   seed=0   train=0.927  in-eval=0.655  out-eval=0.527  50s
++ trivialaugment                   seed=10  train=0.914  in-eval=0.647  out-eval=0.511  49s
++ trivialaugment                   seed=20  train=0.918  in-eval=0.641  out-eval=0.485  48s
++ mixup 0.2                        seed=0   train=0.994  in-eval=0.667  out-eval=0.525  36s
++ mixup 0.2                        seed=10  train=0.988  in-eval=0.664  out-eval=0.475  37s
++ mixup 0.2                        seed=20  train=0.990  in-eval=0.677  out-eval=0.464  38s
++ all three                        seed=0   train=0.934  in-eval=0.679  out-eval=0.519  49s
++ all three                        seed=10  train=0.858  in-eval=0.629  out-eval=0.483  44s
++ all three                        seed=20  train=0.870  in-eval=0.650  out-eval=0.481  44s
+
+Summary (mean ± std over 3 seeds):
+| config | train acc | in-domain eval acc | out-domain eval acc | train time |
+|---|---|---|---|---|
+| flip, 64px | 0.995 ± 0.002 | 0.671 ± 0.022 | 0.454 ± 0.037 | 33s |
+| + label smoothing 0.1 | 0.996 ± 0.002 | 0.687 ± 0.009 | 0.491 ± 0.033 | 37s |
+| + trivialaugment | 0.919 ± 0.007 | 0.648 ± 0.007 | 0.508 ± 0.021 | 49s |
+| + mixup 0.2 | 0.991 ± 0.003 | 0.670 ± 0.007 | 0.488 ± 0.032 | 37s |
+| + all three | 0.887 ± 0.041 | 0.653 ± 0.025 | 0.494 ± 0.021 | 46s |
+
+Findings:
+- Label smoothing: +1.6 points on average and >= the flip baseline for every matching seed; lower variance.
+- TrivialAugment: train acc falls to 0.92 and in-domain to 0.648, matching the zoom result (heavy image changes under-train this net).
+- Mixup: no change (0.670 vs 0.671).
+- All three combined: 0.653, pulled down by TrivialAugment.
+
+Decision: flip + label smoothing 0.1.
+
+
+Experiment 6: test-time flip and committee (ensemble)
+-----------------------------------------------------
+Command: python experiments/object/exp_improve.py --stage ensemble --size 64 --augment flip --label-smoothing 0.1
+Setup:   base = flip + label smoothing 0.1, 64px, 40 epochs; seeds 0, 10, 20
+         test-time flip = average probabilities of the image and its mirror
+         3-model committee = 3 nets trained with seeds s, s+1, s+2; probabilities averaged
+
+Raw runs:
+best single model                  seed=0   train=0.997  in-eval=0.696  out-eval=0.515  33s
+best single model                  seed=10  train=0.994  in-eval=0.685  out-eval=0.504  32s
+best single model                  seed=20  train=0.997  in-eval=0.679  out-eval=0.453  32s
++ test-time flip                   seed=0   train=0.997  in-eval=0.705  out-eval=0.521  32s
++ test-time flip                   seed=10  train=0.994  in-eval=0.680  out-eval=0.498  42s
++ test-time flip                   seed=20  train=0.996  in-eval=0.691  out-eval=0.453  36s
+3-model committee                  seed=0   train=0.997  in-eval=0.717  out-eval=0.500  105s
+3-model committee                  seed=10  train=0.997  in-eval=0.683  out-eval=0.500  103s
+3-model committee                  seed=20  train=0.997  in-eval=0.704  out-eval=0.485  120s
+3-model committee + test-time flip seed=0   train=0.997  in-eval=0.721  out-eval=0.506  109s
+3-model committee + test-time flip seed=10  train=0.997  in-eval=0.699  out-eval=0.509  108s
+3-model committee + test-time flip seed=20  train=0.997  in-eval=0.709  out-eval=0.473  131s
+
+Summary (mean ± std over 3 seeds):
+| config | train acc | in-domain eval acc | out-domain eval acc | train time |
+|---|---|---|---|---|
+| best single model | 0.996 ± 0.002 | 0.687 ± 0.009 | 0.491 ± 0.033 | 32s |
+| + test-time flip | 0.996 ± 0.001 | 0.692 ± 0.012 | 0.491 ± 0.035 | 37s |
+| 3-model committee | 0.997 ± 0.000 | 0.701 ± 0.017 | 0.495 ± 0.009 | 110s |
+| 3-model committee + test-time flip | 0.997 ± 0.000 | 0.710 ± 0.011 | 0.496 ± 0.020 | 116s |
+
+Findings:
+- Test-time flip: +0.5 points, nearly free.
+- 3-model committee: +1.4 points; with test-time flip: +2.3 points (0.687 -> 0.710), better for every seed.
+- Cost: training time x3 (about 2 min on Apple MPS).
+
+Decision (final object classifier): squish 64px, SmallCNN, flip + label smoothing 0.1, 40 epochs,
+3-model committee + test-time flip. In-domain eval 0.710 ± 0.011 (from 0.652 baseline).
+
+
+Experiment 7: bigger models, SGD and long training (screen, seed 0 only)
+------------------------------------------------------------------------
+Command: python experiments/object/exp_improve.py --stage big --seeds 0
+Setup:   64px, flip + zoom (80-100%) + label smoothing 0.1, 150 epochs unless noted
+         sgd = SGD momentum 0.9 nesterov, lr 0.05, weight decay 5e-4
+         resnet = SmallResNet: 3x3 stem + 4 stages x 2 residual blocks (32-256 channels), 2.8M params
+         reference: flip + label smoothing, 40 ep, single model, seed 0 = 0.696
+
+Raw runs:
+small, flip+zoom, 150 ep           seed=0   train=0.999  in-eval=0.691  out-eval=0.487  125s
+small, flip+zoom, 150 ep, sgd      seed=0   train=0.999  in-eval=0.709  out-eval=0.504  121s
+small w64, flip+zoom, 150 ep       seed=0   train=0.999  in-eval=0.693  out-eval=0.462  399s
+resnet, flip+zoom, 150 ep          seed=0   train=0.999  in-eval=0.680  out-eval=0.455  388s
+resnet, flip+zoom, 150 ep, sgd     seed=0   train=0.999  in-eval=0.639  out-eval=0.453  399s
+resnet, flip+zoom0.6+color, 200 ep, sgd seed=0   train=0.999  in-eval=0.707  out-eval=0.536  568s
+
+Findings:
+- No configuration gives a large jump; best are small+SGD (0.709) and the strongest ResNet (0.707), +1.1-1.3 over the reference.
+- That is within the ~2-point seed noise from a single seed.
+- With 150+ epochs every model reaches 0.999 train accuracy: zoom no longer under-trains, but it does not generalize better.
+- ResNet costs 3-5x the training time of SmallCNN for no clear gain; ResNet+SGD at 150 ep is worse (0.639).
+- Single-model in-domain accuracy plateaus around 0.69-0.71 across very different models: likely limited by 683 training images.

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import torch
 
-_ROOT = Path(__file__).resolve().parents[1]
+_ROOT = Path(__file__).resolve().parents[2]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
@@ -37,7 +37,7 @@ def main() -> None:
         nargs="+",
         default=[0.05, 0.10, 0.15, 0.20, 0.30],
     )
-    parser.add_argument("--out-dir", type=Path, default=_ROOT / "results")
+    parser.add_argument("--out-dir", type=Path, default=_ROOT / "results" / "domain")
     args = parser.parse_args()
 
     root = args.data_root

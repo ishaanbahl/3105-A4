@@ -9,6 +9,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from PIL import Image, ImageOps
+from torchvision.transforms import v2
 from sklearn.decomposition import PCA
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
@@ -23,6 +24,10 @@ RANDOM_SEED = 42
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp"}
 RESIZE_MODES = ("squish", "pad", "crop")
 PAD_COLOR = (128, 128, 128)  # mid-grey fill used by the "pad" resize mode
+AUGMENTATIONS = ("trivial", "flip", "crop", "color")
+CROP_SCALE = (0.6, 1.0)  # fraction of width/height kept by the "crop" augmentation
+COLOR_JITTER = 0.3  # brightness/contrast/saturation factors drawn from [1 - this, 1 + this]
+_TRIVIAL_AUGMENT = v2.TrivialAugmentWide()  # torchvision's one-random-op-per-image augmentation
 # Candidate FPR budgets for auto gate calibration (0.0 = disable gating).
 FPR_BUDGETS: tuple[float, ...] = (0.0, 0.05, 0.10, 0.15, 0.20, 0.30)
 # Fixed low-FPR operating points used for adaptive domain model selection.
@@ -109,6 +114,52 @@ def get_device() -> torch.device:
 
 
 # ---------------------------------------------------------------------------
+# Data augmentation
+# ---------------------------------------------------------------------------
+
+def _uniform(n: int, low: float, high: float, device: torch.device, cols: int = 1) -> torch.Tensor:
+    # (n, cols) tensor of random values drawn uniformly from [low, high).
+    return torch.empty(n, cols, device=device).uniform_(low, high)
+
+
+def _trivial_augment(x: torch.Tensor) -> torch.Tensor:
+    # Applies TrivialAugmentWide (one random op at a random strength) to each image, on CPU.
+    u8 = (x.clamp(0, 1) * 255).round().to(torch.uint8).cpu()
+    out = torch.stack([_TRIVIAL_AUGMENT(img) for img in u8])
+    return out.to(x.device).float() / 255.0
+
+
+def augment_batch(
+    images: torch.Tensor, ops: tuple[str, ...], crop_scale: tuple[float, float] = CROP_SCALE
+) -> torch.Tensor:
+    # Applies a fresh random change to each image in an (N, 3, H, W) batch in [0, 1]. ops picks from
+    # "trivial" (TrivialAugmentWide), "flip" (mirror), "crop" (random zoom and shift), "color" (jitter).
+    x = images
+    n, dev = x.shape[0], x.device
+    if "trivial" in ops:
+        x = _trivial_augment(x)
+    if "flip" in ops:
+        flip = torch.rand(n, 1, 1, 1, device=dev) < 0.5
+        x = torch.where(flip, x.flip(3), x)
+    if "crop" in ops:
+        scale = _uniform(n, *crop_scale, dev, cols=2)
+        shift = (torch.rand(n, 2, device=dev) * 2 - 1) * (1 - scale)
+        theta = torch.zeros(n, 2, 3, device=dev)
+        theta[:, 0, 0], theta[:, 1, 1], theta[:, :, 2] = scale[:, 0], scale[:, 1], shift
+        grid = F.affine_grid(theta, list(x.shape), align_corners=False)
+        x = F.grid_sample(x, grid, mode="bilinear", padding_mode="reflection", align_corners=False)
+    if "color" in ops:
+        lo, hi = 1 - COLOR_JITTER, 1 + COLOR_JITTER
+        x = x * _uniform(n, lo, hi, dev).view(n, 1, 1, 1)
+        img_mean = x.mean(dim=(1, 2, 3), keepdim=True)
+        x = (x - img_mean) * _uniform(n, lo, hi, dev).view(n, 1, 1, 1) + img_mean
+        gray = x.mean(dim=1, keepdim=True)
+        x = (x - gray) * _uniform(n, lo, hi, dev).view(n, 1, 1, 1) + gray
+        x = x.clamp(0, 1)
+    return x
+
+
+# ---------------------------------------------------------------------------
 # Object classifier
 # ---------------------------------------------------------------------------
 
@@ -161,15 +212,120 @@ class SmallCNN(nn.Module):
         return self.head(self.features(x))
 
 
+class _ResidualBlock(nn.Module):
+    # Two 3x3 conv + batchnorm layers whose output is added to a shortcut copy of the input, then ReLU.
+    # stride 2 halves height and width; the shortcut is a 1x1 conv when the shape changes.
+    def __init__(self, c_in: int, c_out: int, stride: int):
+        super().__init__()
+        self.main = nn.Sequential(
+            nn.Conv2d(c_in, c_out, 3, stride=stride, padding=1, bias=False),
+            nn.BatchNorm2d(c_out),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(c_out, c_out, 3, padding=1, bias=False),
+            nn.BatchNorm2d(c_out),
+        )
+        self.shortcut: nn.Module = nn.Identity()
+        if stride != 1 or c_in != c_out:
+            self.shortcut = nn.Sequential(nn.Conv2d(c_in, c_out, 1, stride=stride, bias=False), nn.BatchNorm2d(c_out))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return F.relu(self.main(x) + self.shortcut(x))
+
+
+class SmallResNet(nn.Module):
+    # 3x3 stem, then four stages of two residual blocks (width, 2w, 4w, 8w channels; stages 2-4 halve H, W),
+    # global average pool, dropout, linear head. Input normalized (N, 3, H, W); output (N, num_classes) logits.
+    def __init__(self, num_classes: int, width: int = 32, dropout: float = 0.3):
+        super().__init__()
+        widths = [width, width * 2, width * 4, width * 8]
+        layers: list[nn.Module] = [
+            nn.Conv2d(3, width, 3, padding=1, bias=False), nn.BatchNorm2d(width), nn.ReLU(inplace=True),
+        ]
+        c_in = width
+        for i, w in enumerate(widths):
+            layers += [_ResidualBlock(c_in, w, 1 if i == 0 else 2), _ResidualBlock(w, w, 1)]
+            c_in = w
+        self.features = nn.Sequential(*layers)
+        self.head = nn.Sequential(
+            nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Dropout(dropout), nn.Linear(widths[-1], num_classes),
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.head(self.features(x))
+
+
+ARCHITECTURES = {"small": SmallCNN, "resnet": SmallResNet}
+
+
 @dataclass
 class ObjectClassifier:
-    # A trained network plus the preprocessing settings it was trained with.
-    net: SmallCNN
+    # One or more trained networks plus the preprocessing and prediction settings they share.
+    nets: list[nn.Module]
     mean: torch.Tensor
     std: torch.Tensor
     size: int
     resize_mode: str
     class_names: list[str]
+    tta: bool = False  # also predict on the mirrored image and average
+
+
+def _train_one_net(
+    x_all: torch.Tensor,
+    y_all: torch.Tensor,
+    mean: torch.Tensor,
+    std: torch.Tensor,
+    num_classes: int,
+    epochs: int,
+    batch_size: int,
+    lr: float,
+    weight_decay: float,
+    augment: tuple[str, ...],
+    crop_scale: tuple[float, float],
+    label_smoothing: float,
+    mixup_alpha: float,
+    arch: str,
+    width: int,
+    optimizer_name: str,
+    seed: int,
+) -> nn.Module:
+    # Trains one network (ARCHITECTURES[arch]) with Adam or SGD, cross-entropy and a cosine LR schedule.
+    # Batches are augmented, then optionally mixed up (blended in pairs with a Beta(alpha, alpha) weight).
+    torch.manual_seed(seed)
+    device = x_all.device
+    net = ARCHITECTURES[arch](num_classes=num_classes, width=width).to(device)
+    optimizer: torch.optim.Optimizer
+    if optimizer_name == "sgd":
+        optimizer = torch.optim.SGD(net.parameters(), lr=lr, momentum=0.9, nesterov=True, weight_decay=weight_decay)
+    else:
+        optimizer = torch.optim.Adam(net.parameters(), lr=lr, weight_decay=weight_decay)
+    steps_per_epoch = (len(x_all) + batch_size - 1) // batch_size
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs * steps_per_epoch)
+    beta = torch.distributions.Beta(mixup_alpha, mixup_alpha) if mixup_alpha > 0 else None
+
+    net.train()
+    for _ in range(epochs):
+        order = torch.randperm(len(x_all), device=device)
+        for start in range(0, len(x_all), batch_size):
+            idx = order[start:start + batch_size]
+            xb, yb = x_all[idx], y_all[idx]
+            if augment:
+                xb = augment_batch(xb, augment, crop_scale)
+            xb = normalize(xb, mean, std)
+            if beta is not None:
+                lam = float(beta.sample())
+                perm = torch.randperm(len(xb), device=device)
+                logits = net(lam * xb + (1 - lam) * xb[perm])
+                loss = (lam * F.cross_entropy(logits, yb, label_smoothing=label_smoothing)
+                        + (1 - lam) * F.cross_entropy(logits, yb[perm], label_smoothing=label_smoothing))
+            else:
+                loss = F.cross_entropy(net(xb), yb, label_smoothing=label_smoothing)
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            scheduler.step()
+
+    net.eval()
+    return net
 
 
 def train_object_classifier(
@@ -182,42 +338,43 @@ def train_object_classifier(
     batch_size: int = 32,
     lr: float = 1e-3,
     weight_decay: float = 1e-4,
+    augment: tuple[str, ...] = (),
+    crop_scale: tuple[float, float] = CROP_SCALE,
+    label_smoothing: float = 0.0,
+    mixup_alpha: float = 0.0,
+    n_models: int = 1,
+    tta: bool = False,
+    arch: str = "small",
+    width: int = 32,
+    optimizer: str = "adam",
     seed: int = RANDOM_SEED,
 ) -> ObjectClassifier:
-    # Trains SmallCNN on (images in [0, 1], labels) with Adam, cross-entropy and a cosine LR schedule.
-    # Returns the trained net bundled with its normalization stats and resize settings.
-    torch.manual_seed(seed)
+    # Trains n_models networks (seeds seed, seed+1, ...) on images in [0, 1] of shape (N, 3, size, size).
+    # Returns them bundled with the normalization stats, resize settings and the tta flag.
     device = get_device()
     mean, std = channel_stats(images)
-    x_all = normalize(images, mean, std).to(device)
-    y_all = labels.to(device)
-
-    net = SmallCNN(num_classes=len(class_names)).to(device)
-    optimizer = torch.optim.Adam(net.parameters(), lr=lr, weight_decay=weight_decay)
-    steps_per_epoch = (len(x_all) + batch_size - 1) // batch_size
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs * steps_per_epoch)
-
-    net.train()
-    for _ in range(epochs):
-        order = torch.randperm(len(x_all), device=device)
-        for start in range(0, len(x_all), batch_size):
-            idx = order[start:start + batch_size]
-            loss = F.cross_entropy(net(x_all[idx]), y_all[idx])
-            optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
-            scheduler.step()
-
-    net.eval()
-    return ObjectClassifier(net, mean, std, size, resize_mode, class_names)
+    x_all, y_all = images.to(device), labels.to(device)
+    nets = [
+        _train_one_net(x_all, y_all, mean.to(device), std.to(device), len(class_names), epochs, batch_size,
+                       lr, weight_decay, augment, crop_scale, label_smoothing, mixup_alpha, arch, width,
+                       optimizer, seed + i)
+        for i in range(n_models)
+    ]
+    return ObjectClassifier(nets, mean, std, size, resize_mode, class_names, tta)
 
 
 @torch.no_grad()
 def predict_proba(clf: ObjectClassifier, images: torch.Tensor, batch_size: int = 256) -> torch.Tensor:
-    # Returns (N, num_classes) class probabilities for images in [0, 1], computed on CPU.
-    device = next(clf.net.parameters()).device
+    # Returns (N, num_classes) class probabilities for images in [0, 1], averaged over every net
+    # (and over the mirrored image when clf.tta is set), computed on CPU.
+    device = next(clf.nets[0].parameters()).device
     x = normalize(images, clf.mean, clf.std)
-    out = [F.softmax(clf.net(x[i:i + batch_size].to(device)), dim=1).cpu() for i in range(0, len(x), batch_size)]
+    out = []
+    for i in range(0, len(x), batch_size):
+        xb = x[i:i + batch_size].to(device)
+        views = [xb, xb.flip(3)] if clf.tta else [xb]
+        probs = [F.softmax(net(v), dim=1) for net in clf.nets for v in views]
+        out.append(torch.stack(probs).mean(dim=0).cpu())
     return torch.cat(out)
 
 
@@ -1020,6 +1177,7 @@ def train_domain_adaptive(
     return best
 
 
+@torch.no_grad()
 def _score_cnn_domain(
     clf: DomainClassifier, images: torch.Tensor, batch_size: int = 256
 ) -> torch.Tensor:
@@ -1264,9 +1422,50 @@ def domain_accuracy(
 # Assignment entry points
 # ---------------------------------------------------------------------------
 
-def learn(path_to_in_domain: str, path_to_out_domain: str) -> Any:
-    raise NotImplementedError("learn() is not implemented yet")
+# Final object classifier settings (see results/object/result.txt, Experiment 6).
+OBJECT_SETTINGS: dict[str, Any] = dict(
+    size=IMAGE_SIZE, resize_mode="squish", epochs=40, augment=("flip",), label_smoothing=0.1, n_models=3, tta=True,
+)
 
 
-def compute_accuracy(path_to_eval_folder: str, model: Any) -> float:
-    raise NotImplementedError("compute_accuracy() is not implemented yet")
+@dataclass
+class A4Model:
+    # The full system: an object classifier plus a domain gate that sends out-of-domain images to a random guess.
+    obj: ObjectClassifier
+    dom: DomainClassifier
+
+
+def learn(path_to_in_domain: str, path_to_out_domain: str) -> A4Model:
+    # Trains the object classifier on the labelled in-domain folder and the domain classifier on both folders.
+    images, labels, class_names = load_labelled_folder(
+        path_to_in_domain, OBJECT_SETTINGS["size"], OBJECT_SETTINGS["resize_mode"]
+    )
+    obj = train_object_classifier(images, labels, class_names, seed=RANDOM_SEED, **OBJECT_SETTINGS)
+    dom = train_domain_from_folders(path_to_in_domain, path_to_out_domain, seed=RANDOM_SEED, adaptive=True)
+    return A4Model(obj, dom)
+
+
+@torch.no_grad()
+def predict_labels(model: A4Model, data_dir: str | Path) -> tuple[torch.Tensor, torch.Tensor]:
+    # Predicts a class index for every image under data_dir/<class_name>/; returns (predictions, true labels).
+    # Images the domain gate flags as out-of-domain get a uniformly random class (fixed seed).
+    obj_images, eval_labels, eval_names = load_labelled_folder(data_dir, model.obj.size, model.obj.resize_mode)
+    dom_images, _, _ = load_labelled_folder(data_dir, model.dom.size, model.dom.resize_mode)
+
+    name_to_idx = {name: i for i, name in enumerate(model.obj.class_names)}
+    folder_to_train = torch.tensor([name_to_idx.get(name, -1) for name in eval_names], dtype=torch.long)
+    true_labels = folder_to_train[eval_labels]
+
+    preds = predict_proba(model.obj, obj_images).argmax(dim=1)
+    gated = predict_domain_score(model.dom, dom_images) >= model.dom.threshold
+    n_gated = int(gated.sum().item())
+    if n_gated > 0:
+        g = torch.Generator().manual_seed(RANDOM_SEED)
+        preds[gated] = torch.randint(0, len(model.obj.class_names), (n_gated,), generator=g)
+    return preds, true_labels
+
+
+def compute_accuracy(path_to_eval_folder: str, model: A4Model) -> float:
+    # Fraction of images in the labelled eval folder whose predicted class matches their folder name.
+    preds, true_labels = predict_labels(model, path_to_eval_folder)
+    return (preds == true_labels).float().mean().item()

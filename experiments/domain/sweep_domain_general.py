@@ -9,7 +9,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parents[1]
+_ROOT = Path(__file__).resolve().parents[2]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
@@ -43,7 +43,7 @@ def main() -> None:
     parser.add_argument("--data-root", type=Path, default=_ROOT / "data")
     parser.add_argument("--epochs", type=int, default=30)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--out-dir", type=Path, default=_ROOT / "results")
+    parser.add_argument("--out-dir", type=Path, default=_ROOT / "results" / "domain")
     args = parser.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
     root = args.data_root
