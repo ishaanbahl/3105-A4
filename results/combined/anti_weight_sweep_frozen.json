@@ -1,0 +1,746 @@
+[
+  {
+    "configuration": "anti-0-3-corrected",
+    "anti_weight": 0.0,
+    "n_models": 3,
+    "calibration": "corrected",
+    "fitting_in_accuracy": 0.9743589758872986,
+    "heldout_in_accuracy": 0.6423357725143433,
+    "heldout_out_mean_max_probability": 0.5425430536270142,
+    "tau": 0.817628026008606,
+    "selected_fpr_budget": 0.03,
+    "selected_proxy_score": 0.5226364132164976,
+    "proxy_candidates": [
+      {
+        "max_fpr": 0.0,
+        "tau": Infinity,
+        "in_acc_proxy": 0.6423357725143433,
+        "out_acc_proxy": 0.5425430536270142,
+        "score_proxy": 0.4653185510635376,
+        "gated_out_frac": 0.0
+      },
+      {
+        "max_fpr": 0.01,
+        "tau": 0.9083644151687622,
+        "in_acc_proxy": 0.6350364685058594,
+        "out_acc_proxy": 0.41838190229669525,
+        "score_proxy": 0.5076837075871813,
+        "gated_out_frac": 0.21904762089252472
+      },
+      {
+        "max_fpr": 0.02,
+        "tau": 0.8860437273979187,
+        "in_acc_proxy": 0.6277372241020203,
+        "out_acc_proxy": 0.3933103148314796,
+        "score_proxy": 0.5104130981694284,
+        "gated_out_frac": 0.27619048953056335
+      },
+      {
+        "max_fpr": 0.03,
+        "tau": 0.817628026008606,
+        "in_acc_proxy": 0.6277372241020203,
+        "out_acc_proxy": 0.3627520272138067,
+        "score_proxy": 0.5226364132164976,
+        "gated_out_frac": 0.32380953431129456
+      },
+      {
+        "max_fpr": 0.05,
+        "tau": 0.784091055393219,
+        "in_acc_proxy": 0.6131386756896973,
+        "out_acc_proxy": 0.32723648683930584,
+        "score_proxy": 0.5222440809539749,
+        "gated_out_frac": 0.380952388048172
+      }
+    ],
+    "temporary_fit_seconds": 79.57501062500523,
+    "temporary_out_fit_count": 421,
+    "independent_out_holdout": true,
+    "full_fitting_in_accuracy": 0.9970717430114746,
+    "object_fit_seconds": 153.3351376660139,
+    "domain_fit_seconds": 105.42414037499111,
+    "training_seconds": 338.33428866601025,
+    "generalization_gap": 0.3320232033729553
+  },
+  {
+    "configuration": "anti-0.1-3-corrected",
+    "anti_weight": 0.1,
+    "n_models": 3,
+    "calibration": "corrected",
+    "fitting_in_accuracy": 0.9890109896659851,
+    "heldout_in_accuracy": 0.6642335653305054,
+    "heldout_out_mean_max_probability": 0.5098568797111511,
+    "tau": 0.817628026008606,
+    "selected_fpr_budget": 0.03,
+    "selected_proxy_score": 0.5516814919734523,
+    "proxy_candidates": [
+      {
+        "max_fpr": 0.0,
+        "tau": Infinity,
+        "in_acc_proxy": 0.6642335653305054,
+        "out_acc_proxy": 0.5098568797111511,
+        "score_proxy": 0.5002908134460449,
+        "gated_out_frac": 0.0
+      },
+      {
+        "max_fpr": 0.01,
+        "tau": 0.9083644151687622,
+        "in_acc_proxy": 0.6569343209266663,
+        "out_acc_proxy": 0.3979248162360429,
+        "score_proxy": 0.5377643944322491,
+        "gated_out_frac": 0.21904762089252472
+      },
+      {
+        "max_fpr": 0.02,
+        "tau": 0.8860437273979187,
+        "in_acc_proxy": 0.6496350169181824,
+        "out_acc_proxy": 0.37494614455051867,
+        "score_proxy": 0.5396565590979749,
+        "gated_out_frac": 0.27619048953056335
+      },
+      {
+        "max_fpr": 0.03,
+        "tau": 0.817628026008606,
+        "in_acc_proxy": 0.6496350169181824,
+        "out_acc_proxy": 0.3448838123618252,
+        "score_proxy": 0.5516814919734523,
+        "gated_out_frac": 0.32380953431129456
+      },
+      {
+        "max_fpr": 0.05,
+        "tau": 0.784091055393219,
+        "in_acc_proxy": 0.6350364685058594,
+        "out_acc_proxy": 0.3137709632738659,
+        "score_proxy": 0.549528083196313,
+        "gated_out_frac": 0.380952388048172
+      }
+    ],
+    "temporary_fit_seconds": 152.82615862500097,
+    "temporary_out_fit_count": 421,
+    "independent_out_holdout": true,
+    "full_fitting_in_accuracy": 0.9970717430114746,
+    "object_fit_seconds": 225.7222218329989,
+    "domain_fit_seconds": 105.42414037499111,
+    "training_seconds": 483.972520832991,
+    "generalization_gap": 0.32477742433547974
+  },
+  {
+    "configuration": "anti-0.3-3-corrected",
+    "anti_weight": 0.3,
+    "n_models": 3,
+    "calibration": "corrected",
+    "fitting_in_accuracy": 0.9780219793319702,
+    "heldout_in_accuracy": 0.6496350169181824,
+    "heldout_out_mean_max_probability": 0.4410035014152527,
+    "tau": 0.817628026008606,
+    "selected_fpr_budget": 0.03,
+    "selected_proxy_score": 0.5461231717196293,
+    "proxy_candidates": [
+      {
+        "max_fpr": 0.0,
+        "tau": Infinity,
+        "in_acc_proxy": 0.6496350169181824,
+        "out_acc_proxy": 0.4410035014152527,
+        "score_proxy": 0.5132336163520813,
+        "gated_out_frac": 0.0
+      },
+      {
+        "max_fpr": 0.01,
+        "tau": 0.9083644151687622,
+        "in_acc_proxy": 0.6350364685058594,
+        "out_acc_proxy": 0.3500563147767446,
+        "score_proxy": 0.5350139425951616,
+        "gated_out_frac": 0.21904762089252472
+      },
+      {
+        "max_fpr": 0.02,
+        "tau": 0.8860437273979187,
+        "in_acc_proxy": 0.6277372241020203,
+        "out_acc_proxy": 0.32774131715819266,
+        "score_proxy": 0.5366406972387432,
+        "gated_out_frac": 0.27619048953056335
+      },
+      {
+        "max_fpr": 0.03,
+        "tau": 0.817628026008606,
+        "in_acc_proxy": 0.6277372241020203,
+        "out_acc_proxy": 0.30403513095597745,
+        "score_proxy": 0.5461231717196293,
+        "gated_out_frac": 0.32380953431129456
+      },
+      {
+        "max_fpr": 0.05,
+        "tau": 0.784091055393219,
+        "in_acc_proxy": 0.6131386756896973,
+        "out_acc_proxy": 0.2781158738954854,
+        "score_proxy": 0.5418923261315031,
+        "gated_out_frac": 0.380952388048172
+      }
+    ],
+    "temporary_fit_seconds": 163.33890399997472,
+    "temporary_out_fit_count": 421,
+    "independent_out_holdout": true,
+    "full_fitting_in_accuracy": 0.9970717430114746,
+    "object_fit_seconds": 224.21991441700084,
+    "domain_fit_seconds": 105.42414037499111,
+    "training_seconds": 492.98295879196667,
+    "generalization_gap": 0.32838696241378784
+  },
+  {
+    "configuration": "anti-0.5-3-corrected",
+    "anti_weight": 0.5,
+    "n_models": 3,
+    "calibration": "corrected",
+    "fitting_in_accuracy": 0.970695972442627,
+    "heldout_in_accuracy": 0.6569343209266663,
+    "heldout_out_mean_max_probability": 0.3795240819454193,
+    "tau": 0.817628026008606,
+    "selected_fpr_budget": 0.03,
+    "selected_proxy_score": 0.567923554539975,
+    "proxy_candidates": [
+      {
+        "max_fpr": 0.0,
+        "tau": Infinity,
+        "in_acc_proxy": 0.6569343209266663,
+        "out_acc_proxy": 0.3795240819454193,
+        "score_proxy": 0.5451246881484986,
+        "gated_out_frac": 0.0
+      },
+      {
+        "max_fpr": 0.01,
+        "tau": 0.9083644151687622,
+        "in_acc_proxy": 0.6423357725143433,
+        "out_acc_proxy": 0.3043447958477583,
+        "score_proxy": 0.5605978541752399,
+        "gated_out_frac": 0.21904762089252472
+      },
+      {
+        "max_fpr": 0.02,
+        "tau": 0.8860437273979187,
+        "in_acc_proxy": 0.6350364685058594,
+        "out_acc_proxy": 0.28671267071864115,
+        "score_proxy": 0.5603514002184029,
+        "gated_out_frac": 0.27619048953056335
+      },
+      {
+        "max_fpr": 0.03,
+        "tau": 0.817628026008606,
+        "in_acc_proxy": 0.6350364685058594,
+        "out_acc_proxy": 0.2677822849147109,
+        "score_proxy": 0.567923554539975,
+        "gated_out_frac": 0.32380953431129456
+      },
+      {
+        "max_fpr": 0.05,
+        "tau": 0.784091055393219,
+        "in_acc_proxy": 0.6204379796981812,
+        "out_acc_proxy": 0.24790379120863637,
+        "score_proxy": 0.5612764632147266,
+        "gated_out_frac": 0.380952388048172
+      }
+    ],
+    "temporary_fit_seconds": 179.3056988340104,
+    "temporary_out_fit_count": 421,
+    "independent_out_holdout": true,
+    "full_fitting_in_accuracy": 0.9970717430114746,
+    "object_fit_seconds": 222.8294289589976,
+    "domain_fit_seconds": 105.42414037499111,
+    "training_seconds": 507.5592681679991,
+    "generalization_gap": 0.3137616515159607
+  },
+  {
+    "configuration": "anti-0.75-3-corrected",
+    "anti_weight": 0.75,
+    "n_models": 3,
+    "calibration": "corrected",
+    "fitting_in_accuracy": 0.9670329689979553,
+    "heldout_in_accuracy": 0.6642335653305054,
+    "heldout_out_mean_max_probability": 0.34688299894332886,
+    "tau": 0.817628026008606,
+    "selected_fpr_budget": 0.03,
+    "selected_proxy_score": 0.5838094681192559,
+    "proxy_candidates": [
+      {
+        "max_fpr": 0.0,
+        "tau": Infinity,
+        "in_acc_proxy": 0.6642335653305054,
+        "out_acc_proxy": 0.34688299894332886,
+        "score_proxy": 0.5654803657531738,
+        "gated_out_frac": 0.0
+      },
+      {
+        "max_fpr": 0.01,
+        "tau": 0.9083644151687622,
+        "in_acc_proxy": 0.6496350169181824,
+        "out_acc_proxy": 0.2783766598028863,
+        "score_proxy": 0.5782843529970279,
+        "gated_out_frac": 0.21904762089252472
+      },
+      {
+        "max_fpr": 0.02,
+        "tau": 0.8860437273979187,
+        "in_acc_proxy": 0.6423357725143433,
+        "out_acc_proxy": 0.26131708594491965,
+        "score_proxy": 0.5778089381363753,
+        "gated_out_frac": 0.27619048953056335
+      },
+      {
+        "max_fpr": 0.03,
+        "tau": 0.817628026008606,
+        "in_acc_proxy": 0.6423357725143433,
+        "out_acc_proxy": 0.24631576098771824,
+        "score_proxy": 0.5838094681192559,
+        "gated_out_frac": 0.32380953431129456
+      },
+      {
+        "max_fpr": 0.05,
+        "tau": 0.784091055393219,
+        "in_acc_proxy": 0.6277372241020203,
+        "out_acc_proxy": 0.2273853409338935,
+        "score_proxy": 0.5767830877284629,
+        "gated_out_frac": 0.380952388048172
+      }
+    ],
+    "temporary_fit_seconds": 186.551874916011,
+    "temporary_out_fit_count": 421,
+    "independent_out_holdout": true,
+    "full_fitting_in_accuracy": 0.9970717430114746,
+    "object_fit_seconds": 224.5320088749868,
+    "domain_fit_seconds": 105.42414037499111,
+    "training_seconds": 516.5080241659889,
+    "generalization_gap": 0.30279940366744995
+  },
+  {
+    "configuration": "anti-1-3-corrected",
+    "anti_weight": 1.0,
+    "n_models": 3,
+    "calibration": "corrected",
+    "fitting_in_accuracy": 0.9597069621086121,
+    "heldout_in_accuracy": 0.6204379796981812,
+    "heldout_out_mean_max_probability": 0.32326725125312805,
+    "tau": 0.817628026008606,
+    "selected_fpr_budget": 0.03,
+    "selected_proxy_score": 0.5462627467227159,
+    "proxy_candidates": [
+      {
+        "max_fpr": 0.0,
+        "tau": Infinity,
+        "in_acc_proxy": 0.6204379796981812,
+        "out_acc_proxy": 0.32326725125312805,
+        "score_proxy": 0.5311310791969299,
+        "gated_out_frac": 0.0
+      },
+      {
+        "max_fpr": 0.01,
+        "tau": 0.9083644151687622,
+        "in_acc_proxy": 0.6058394312858582,
+        "out_acc_proxy": 0.26177273302453496,
+        "score_proxy": 0.5411303380760442,
+        "gated_out_frac": 0.21904762089252472
+      },
+      {
+        "max_fpr": 0.02,
+        "tau": 0.8860437273979187,
+        "in_acc_proxy": 0.5985401272773743,
+        "out_acc_proxy": 0.24686144532766985,
+        "score_proxy": 0.5397955491463063,
+        "gated_out_frac": 0.27619048953056335
+      },
+      {
+        "max_fpr": 0.03,
+        "tau": 0.817628026008606,
+        "in_acc_proxy": 0.5985401272773743,
+        "out_acc_proxy": 0.23069345138664588,
+        "score_proxy": 0.5462627467227159,
+        "gated_out_frac": 0.32380953431129456
+      },
+      {
+        "max_fpr": 0.05,
+        "tau": 0.784091055393219,
+        "in_acc_proxy": 0.5839415788650513,
+        "out_acc_proxy": 0.21415592839360098,
+        "score_proxy": 0.5382792075076108,
+        "gated_out_frac": 0.380952388048172
+      }
+    ],
+    "temporary_fit_seconds": 187.19916108199686,
+    "temporary_out_fit_count": 421,
+    "independent_out_holdout": true,
+    "full_fitting_in_accuracy": 0.9970717430114746,
+    "object_fit_seconds": 224.63386483299837,
+    "domain_fit_seconds": 105.42414037499111,
+    "training_seconds": 517.2571662899863,
+    "generalization_gap": 0.3392689824104309
+  },
+  {
+    "configuration": "anti-0.3-3-legacy",
+    "anti_weight": 0.3,
+    "n_models": 3,
+    "calibration": "legacy",
+    "fitting_in_accuracy": 0.976190447807312,
+    "heldout_in_accuracy": 0.6788321137428284,
+    "heldout_out_mean_max_probability": 0.3740595579147339,
+    "tau": 0.817628026008606,
+    "selected_fpr_budget": 0.03,
+    "selected_proxy_score": 0.6006783016711101,
+    "proxy_candidates": [
+      {
+        "max_fpr": 0.0,
+        "tau": Infinity,
+        "in_acc_proxy": 0.6788321137428284,
+        "out_acc_proxy": 0.3740595579147339,
+        "score_proxy": 0.5692082905769348,
+        "gated_out_frac": 0.0
+      },
+      {
+        "max_fpr": 0.01,
+        "tau": 0.9083644151687622,
+        "in_acc_proxy": 0.6715328693389893,
+        "out_acc_proxy": 0.29369887668617967,
+        "score_proxy": 0.5940533186645174,
+        "gated_out_frac": 0.21904762089252472
+      },
+      {
+        "max_fpr": 0.02,
+        "tau": 0.8860437273979187,
+        "in_acc_proxy": 0.6642335653305054,
+        "out_acc_proxy": 0.2769304099587435,
+        "score_proxy": 0.593461401347008,
+        "gated_out_frac": 0.27619048953056335
+      },
+      {
+        "max_fpr": 0.03,
+        "tau": 0.817628026008606,
+        "in_acc_proxy": 0.6642335653305054,
+        "out_acc_proxy": 0.25888815914848795,
+        "score_proxy": 0.6006783016711101,
+        "gated_out_frac": 0.32380953431129456
+      },
+      {
+        "max_fpr": 0.05,
+        "tau": 0.784091055393219,
+        "in_acc_proxy": 0.6496350169181824,
+        "out_acc_proxy": 0.23764663236559347,
+        "score_proxy": 0.594576363971945,
+        "gated_out_frac": 0.380952388048172
+      }
+    ],
+    "temporary_fit_seconds": 185.7737898750056,
+    "temporary_out_fit_count": 526,
+    "independent_out_holdout": false,
+    "full_fitting_in_accuracy": 0.9970717430114746,
+    "object_fit_seconds": 224.21991441700084,
+    "domain_fit_seconds": 105.42414037499111,
+    "training_seconds": 515.4178446669976,
+    "generalization_gap": 0.29735833406448364
+  },
+  {
+    "configuration": "anti-0-7-corrected",
+    "anti_weight": 0.0,
+    "n_models": 7,
+    "calibration": "corrected",
+    "fitting_in_accuracy": 0.9853479862213135,
+    "heldout_in_accuracy": 0.6861313581466675,
+    "heldout_out_mean_max_probability": 0.5377117991447449,
+    "tau": 0.817628026008606,
+    "selected_fpr_budget": 0.03,
+    "selected_proxy_score": 0.5683299136831147,
+    "proxy_candidates": [
+      {
+        "max_fpr": 0.0,
+        "tau": Infinity,
+        "in_acc_proxy": 0.6861313581466675,
+        "out_acc_proxy": 0.5377117991447449,
+        "score_proxy": 0.5110466384887695,
+        "gated_out_frac": 0.0
+      },
+      {
+        "max_fpr": 0.01,
+        "tau": 0.9083644151687622,
+        "in_acc_proxy": 0.6788321137428284,
+        "out_acc_proxy": 0.41570090127560366,
+        "score_proxy": 0.5525517532325869,
+        "gated_out_frac": 0.21904762089252472
+      },
+      {
+        "max_fpr": 0.02,
+        "tau": 0.8860437273979187,
+        "in_acc_proxy": 0.6715328693389893,
+        "out_acc_proxy": 0.3889373139950951,
+        "score_proxy": 0.5559579437409512,
+        "gated_out_frac": 0.27619048953056335
+      },
+      {
+        "max_fpr": 0.03,
+        "tau": 0.817628026008606,
+        "in_acc_proxy": 0.6715328693389893,
+        "out_acc_proxy": 0.35800738913968644,
+        "score_proxy": 0.5683299136831147,
+        "gated_out_frac": 0.32380953431129456
+      },
+      {
+        "max_fpr": 0.05,
+        "tau": 0.784091055393219,
+        "in_acc_proxy": 0.6569343209266663,
+        "out_acc_proxy": 0.32305452850704164,
+        "score_proxy": 0.5677125095238496,
+        "gated_out_frac": 0.380952388048172
+      }
+    ],
+    "temporary_fit_seconds": 228.98444016599387,
+    "temporary_out_fit_count": 421,
+    "independent_out_holdout": true,
+    "full_fitting_in_accuracy": 0.9970717430114746,
+    "object_fit_seconds": 339.491719749014,
+    "domain_fit_seconds": 105.42414037499111,
+    "training_seconds": 673.900300289999,
+    "generalization_gap": 0.299216628074646
+  },
+  {
+    "configuration": "anti-0.3-7-corrected",
+    "anti_weight": 0.3,
+    "n_models": 7,
+    "calibration": "corrected",
+    "fitting_in_accuracy": 0.9835164546966553,
+    "heldout_in_accuracy": 0.6642335653305054,
+    "heldout_out_mean_max_probability": 0.4314780831336975,
+    "tau": 0.817628026008606,
+    "selected_fpr_budget": 0.03,
+    "selected_proxy_score": 0.561858432574589,
+    "proxy_candidates": [
+      {
+        "max_fpr": 0.0,
+        "tau": Infinity,
+        "in_acc_proxy": 0.6642335653305054,
+        "out_acc_proxy": 0.4314780831336975,
+        "score_proxy": 0.5316423320770264,
+        "gated_out_frac": 0.0
+      },
+      {
+        "max_fpr": 0.01,
+        "tau": 0.9083644151687622,
+        "in_acc_proxy": 0.6496350169181824,
+        "out_acc_proxy": 0.34545819507459585,
+        "score_proxy": 0.551451738888344,
+        "gated_out_frac": 0.21904762089252472
+      },
+      {
+        "max_fpr": 0.02,
+        "tau": 0.8860437273979187,
+        "in_acc_proxy": 0.6423357725143433,
+        "out_acc_proxy": 0.32417348309643224,
+        "score_proxy": 0.5526663792757703,
+        "gated_out_frac": 0.27619048953056335
+      },
+      {
+        "max_fpr": 0.03,
+        "tau": 0.817628026008606,
+        "in_acc_proxy": 0.6423357725143433,
+        "out_acc_proxy": 0.3011933498493855,
+        "score_proxy": 0.561858432574589,
+        "gated_out_frac": 0.32380953431129456
+      },
+      {
+        "max_fpr": 0.05,
+        "tau": 0.784091055393219,
+        "in_acc_proxy": 0.6277372241020203,
+        "out_acc_proxy": 0.2781610925329785,
+        "score_proxy": 0.5564727870888289,
+        "gated_out_frac": 0.380952388048172
+      }
+    ],
+    "temporary_fit_seconds": 404.7087090419809,
+    "temporary_out_fit_count": 421,
+    "independent_out_holdout": true,
+    "full_fitting_in_accuracy": 0.9970717430114746,
+    "object_fit_seconds": 523.4766653330007,
+    "domain_fit_seconds": 105.42414037499111,
+    "training_seconds": 1033.6095147499727,
+    "generalization_gap": 0.3192828893661499
+  },
+  {
+    "configuration": "anti-0.75-7-corrected",
+    "anti_weight": 0.75,
+    "n_models": 7,
+    "calibration": "corrected",
+    "fitting_in_accuracy": 0.9743589758872986,
+    "heldout_in_accuracy": 0.6569343209266663,
+    "heldout_out_mean_max_probability": 0.34490612149238586,
+    "tau": 0.817628026008606,
+    "selected_fpr_budget": 0.03,
+    "selected_proxy_score": 0.5767722051986213,
+    "proxy_candidates": [
+      {
+        "max_fpr": 0.0,
+        "tau": Infinity,
+        "in_acc_proxy": 0.6569343209266663,
+        "out_acc_proxy": 0.34490612149238586,
+        "score_proxy": 0.5589718723297119,
+        "gated_out_frac": 0.0
+      },
+      {
+        "max_fpr": 0.01,
+        "tau": 0.9083644151687622,
+        "in_acc_proxy": 0.6423357725143433,
+        "out_acc_proxy": 0.2781743837778645,
+        "score_proxy": 0.5710660190031974,
+        "gated_out_frac": 0.21904762089252472
+      },
+      {
+        "max_fpr": 0.02,
+        "tau": 0.8860437273979187,
+        "in_acc_proxy": 0.6350364685058594,
+        "out_acc_proxy": 0.26099414344417227,
+        "score_proxy": 0.5706388111281905,
+        "gated_out_frac": 0.27619048953056335
+      },
+      {
+        "max_fpr": 0.03,
+        "tau": 0.817628026008606,
+        "in_acc_proxy": 0.6350364685058594,
+        "out_acc_proxy": 0.24566065826809513,
+        "score_proxy": 0.5767722051986213,
+        "gated_out_frac": 0.32380953431129456
+      },
+      {
+        "max_fpr": 0.05,
+        "tau": 0.784091055393219,
+        "in_acc_proxy": 0.6204379796981812,
+        "out_acc_proxy": 0.22736364484344396,
+        "score_proxy": 0.5694925217608036,
+        "gated_out_frac": 0.380952388048172
+      }
+    ],
+    "temporary_fit_seconds": 428.88887849902676,
+    "temporary_out_fit_count": 421,
+    "independent_out_holdout": true,
+    "full_fitting_in_accuracy": 0.9970717430114746,
+    "object_fit_seconds": 522.4518814999901,
+    "domain_fit_seconds": 105.42414037499111,
+    "training_seconds": 1056.764900374008,
+    "generalization_gap": 0.3174246549606323
+  },
+  {
+    "configuration": "anti-0.1-7-corrected",
+    "anti_weight": 0.1,
+    "n_models": 7,
+    "calibration": "corrected",
+    "fitting_in_accuracy": 0.9853479862213135,
+    "heldout_in_accuracy": 0.6642335653305054,
+    "heldout_out_mean_max_probability": 0.5003049969673157,
+    "tau": 0.817628026008606,
+    "selected_fpr_budget": 0.03,
+    "selected_proxy_score": 0.5533803255942965,
+    "proxy_candidates": [
+      {
+        "max_fpr": 0.0,
+        "tau": Infinity,
+        "in_acc_proxy": 0.6642335653305054,
+        "out_acc_proxy": 0.5003049969673157,
+        "score_proxy": 0.5041115665435791,
+        "gated_out_frac": 0.0
+      },
+      {
+        "max_fpr": 0.01,
+        "tau": 0.9083644151687622,
+        "in_acc_proxy": 0.6569343209266663,
+        "out_acc_proxy": 0.393791319280127,
+        "score_proxy": 0.5394177932146155,
+        "gated_out_frac": 0.21904762089252472
+      },
+      {
+        "max_fpr": 0.02,
+        "tau": 0.8860437273979187,
+        "in_acc_proxy": 0.6496350169181824,
+        "out_acc_proxy": 0.3700469357545302,
+        "score_proxy": 0.5416162426163703,
+        "gated_out_frac": 0.27619048953056335
+      },
+      {
+        "max_fpr": 0.03,
+        "tau": 0.817628026008606,
+        "in_acc_proxy": 0.6496350169181824,
+        "out_acc_proxy": 0.3406367283097147,
+        "score_proxy": 0.5533803255942965,
+        "gated_out_frac": 0.32380953431129456
+      },
+      {
+        "max_fpr": 0.05,
+        "tau": 0.784091055393219,
+        "in_acc_proxy": 0.6350364685058594,
+        "out_acc_proxy": 0.3113818104565045,
+        "score_proxy": 0.5504837443232575,
+        "gated_out_frac": 0.380952388048172
+      }
+    ],
+    "temporary_fit_seconds": 396.43850220799504,
+    "temporary_out_fit_count": 421,
+    "independent_out_holdout": true,
+    "full_fitting_in_accuracy": 0.9970717430114746,
+    "object_fit_seconds": 522.5303720829979,
+    "domain_fit_seconds": 105.42414037499111,
+    "training_seconds": 1024.393014665984,
+    "generalization_gap": 0.3211144208908081
+  },
+  {
+    "configuration": "anti-0.3-7-legacy",
+    "anti_weight": 0.3,
+    "n_models": 7,
+    "calibration": "legacy",
+    "fitting_in_accuracy": 0.9871794581413269,
+    "heldout_in_accuracy": 0.6715328693389893,
+    "heldout_out_mean_max_probability": 0.36650776863098145,
+    "tau": 0.817628026008606,
+    "selected_fpr_budget": 0.03,
+    "selected_proxy_score": 0.5878901969726043,
+    "proxy_candidates": [
+      {
+        "max_fpr": 0.0,
+        "tau": Infinity,
+        "in_acc_proxy": 0.6715328693389893,
+        "out_acc_proxy": 0.36650776863098145,
+        "score_proxy": 0.5649297618865967,
+        "gated_out_frac": 0.0
+      },
+      {
+        "max_fpr": 0.01,
+        "tau": 0.9083644151687622,
+        "in_acc_proxy": 0.6569343209266663,
+        "out_acc_proxy": 0.28913785605017805,
+        "score_proxy": 0.581279178506595,
+        "gated_out_frac": 0.21904762089252472
+      },
+      {
+        "max_fpr": 0.02,
+        "tau": 0.8860437273979187,
+        "in_acc_proxy": 0.6496350169181824,
+        "out_acc_proxy": 0.2720146560489969,
+        "score_proxy": 0.5808291544985836,
+        "gated_out_frac": 0.27619048953056335
+      },
+      {
+        "max_fpr": 0.03,
+        "tau": 0.817628026008606,
+        "in_acc_proxy": 0.6496350169181824,
+        "out_acc_proxy": 0.2543620498639454,
+        "score_proxy": 0.5878901969726043,
+        "gated_out_frac": 0.32380953431129456
+      },
+      {
+        "max_fpr": 0.05,
+        "tau": 0.784091055393219,
+        "in_acc_proxy": 0.6350364685058594,
+        "out_acc_proxy": 0.23413719749009587,
+        "score_proxy": 0.581381589509821,
+        "gated_out_frac": 0.380952388048172
+      }
+    ],
+    "temporary_fit_seconds": 425.86248904101376,
+    "temporary_out_fit_count": 526,
+    "independent_out_holdout": false,
+    "full_fitting_in_accuracy": 0.9970717430114746,
+    "object_fit_seconds": 523.4766653330007,
+    "domain_fit_seconds": 105.42414037499111,
+    "training_seconds": 1054.7632947490056,
+    "generalization_gap": 0.31564658880233765
+  }
+]

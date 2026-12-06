@@ -19,30 +19,24 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import LinearSVC
 
 
-IMAGE_SIZE = 64
+OBJECT_IMAGE_SIZE = 64
+DOMAIN_IMAGE_SIZE = 64
+IMAGE_SIZE = OBJECT_IMAGE_SIZE
 RANDOM_SEED = 42
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp"}
 RESIZE_MODES = ("squish", "pad", "crop")
-PAD_COLOR = (128, 128, 128)  # mid-grey fill used by the "pad" resize mode
+PAD_COLOR = (128, 128, 128)
 AUGMENTATIONS = ("trivial", "flip", "crop", "color", "rotation", "translation")
-CROP_SCALE = (0.6, 1.0)  # fraction of width/height kept by the "crop" augmentation
-COLOR_JITTER = 0.3  # brightness/contrast/saturation factors drawn from [1 - this, 1 + this]
-_TRIVIAL_AUGMENT = v2.TrivialAugmentWide()  # torchvision's one-random-op-per-image augmentation
-# Candidate FPR budgets for auto gate calibration (0.0 = disable gating).
+CROP_SCALE = (0.6, 1.0)
+COLOR_JITTER = 0.3
+_TRIVIAL_AUGMENT = v2.TrivialAugmentWide()
 FPR_BUDGETS: tuple[float, ...] = (0.0, 0.05, 0.10, 0.15, 0.20, 0.30)
-# Configuration D: final object-aware calibration only. Domain candidate
-# selection retains FPR_BUDGETS, so this does not alter the fitted domain model.
 GATE_FPR_BUDGETS: tuple[float, ...] = (0.0, 0.01, 0.02, 0.03, 0.05)
-# Fixed low-FPR operating points used for adaptive domain model selection.
 TPR_AT_FPR_TARGETS: tuple[float, ...] = (0.01, 0.02, 0.05)
-# Minimum holdout separation before we keep domain gating enabled.
 MIN_DOMAIN_AUC = 0.55
 MIN_TPR_AT_5FPR = 0.12
 
 
-# ---------------------------------------------------------------------------
-# Data loading
-# ---------------------------------------------------------------------------
 
 def _list_class_folders(data_dir: str | Path) -> list[Path]:
     root = Path(data_dir)
@@ -54,7 +48,6 @@ def _collect_image_paths(folder: Path) -> list[Path]:
 
 
 def _resize(img: Image.Image, size: int, mode: str) -> Image.Image:
-    # squish: stretch to size x size. pad: fit inside, fill borders grey. crop: fill, cut centre.
     if mode == "squish":
         return img.resize((size, size), Image.Resampling.BILINEAR)
     if mode == "pad":
@@ -65,21 +58,17 @@ def _resize(img: Image.Image, size: int, mode: str) -> Image.Image:
 
 
 def _load_image(path: Path, size: int, mode: str) -> np.ndarray:
-    # Opens one image as RGB and resizes it with the given mode; returns a (size, size, 3) uint8 array.
     img = _resize(Image.open(path).convert("RGB"), size, mode)
     return np.asarray(img, dtype=np.uint8)
 
 
 def _to_tensor(images: list[np.ndarray]) -> torch.Tensor:
-    # Stacks (H, W, 3) uint8 arrays into one (N, 3, H, W) float tensor scaled to [0, 1].
     return torch.from_numpy(np.stack(images)).permute(0, 3, 1, 2).contiguous().float() / 255.0
 
 
 def load_labelled_folder(
     data_dir: str | Path, size: int = IMAGE_SIZE, mode: str = "squish"
 ) -> tuple[torch.Tensor, torch.Tensor, list[str]]:
-    # Loads every image under data_dir/<class_name>/; the label is the class folder's sorted index.
-    # Returns (images (N, 3, size, size) in [0, 1], labels (N,), class_names).
     class_dirs = _list_class_folders(data_dir)
     images, labels = [], []
     for label, class_dir in enumerate(class_dirs):
@@ -90,25 +79,21 @@ def load_labelled_folder(
 
 
 def load_unlabelled_folder(data_dir: str | Path, size: int = IMAGE_SIZE, mode: str = "squish") -> torch.Tensor:
-    # Loads every image anywhere under data_dir as an (N, 3, size, size) tensor in [0, 1].
     paths = sorted(p for p in Path(data_dir).rglob("*") if p.is_file() and p.suffix.lower() in IMAGE_EXTS)
     return _to_tensor([_load_image(p, size, mode) for p in paths])
 
 
 def channel_stats(images: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-    # Per-channel mean and std of an (N, 3, H, W) tensor, each shaped (1, 3, 1, 1).
     mean = images.mean(dim=(0, 2, 3), keepdim=True)
     std = images.std(dim=(0, 2, 3), keepdim=True)
     return mean, std
 
 
 def normalize(images: torch.Tensor, mean: torch.Tensor, std: torch.Tensor) -> torch.Tensor:
-    # Shifts and scales each channel to zero mean and unit std.
     return (images - mean) / std
 
 
 def get_device() -> torch.device:
-    # Picks CUDA, then Apple MPS, then CPU.
     if torch.cuda.is_available():
         return torch.device("cuda")
     if torch.backends.mps.is_available():
@@ -116,17 +101,12 @@ def get_device() -> torch.device:
     return torch.device("cpu")
 
 
-# ---------------------------------------------------------------------------
-# Data augmentation
-# ---------------------------------------------------------------------------
 
 def _uniform(n: int, low: float, high: float, device: torch.device, cols: int = 1) -> torch.Tensor:
-    # (n, cols) tensor of random values drawn uniformly from [low, high).
     return torch.empty(n, cols, device=device).uniform_(low, high)
 
 
 def _trivial_augment(x: torch.Tensor) -> torch.Tensor:
-    # Applies TrivialAugmentWide (one random op at a random strength) to each image, on CPU.
     u8 = (x.clamp(0, 1) * 255).round().to(torch.uint8).cpu()
     out = torch.stack([_TRIVIAL_AUGMENT(img) for img in u8])
     return out.to(x.device).float() / 255.0
@@ -137,8 +117,6 @@ def augment_batch(
     *, color_jitter: float = COLOR_JITTER, rotation_degrees: float = 10.,
     translation_fraction: tuple[float, float] = (.1, .1),
 ) -> torch.Tensor:
-    # Applies a fresh random change to each image in an (N, 3, H, W) batch in [0, 1]. ops picks from
-    # trivial, flip, crop, color, rotation and translation. New ops are opt-in.
     x = images
     n, dev = x.shape[0], x.device
     if "trivial" in ops:
@@ -169,11 +147,9 @@ def augment_batch(
                 angles = _uniform(n, -rotation_degrees, rotation_degrees, dev).flatten() * (np.pi / 180)
                 h, w = x.shape[-2:]
                 theta[:, 0, 0] = theta[:, 1, 1] = angles.cos()
-                # Correct normalized-coordinate aspect ratio for non-square images.
                 theta[:, 0, 1] = -angles.sin() * (h / w)
                 theta[:, 1, 0] = angles.sin() * (w / h)
             if translate:
-                # affine_grid spans [-1, 1]: 10% of image width/height is 0.2.
                 for axis, fraction in enumerate(translation_fraction):
                     theta[:, axis, 2] = _uniform(n, -2 * fraction, 2 * fraction, dev).flatten()
             grid = F.affine_grid(theta, list(x.shape), align_corners=False)
@@ -191,12 +167,57 @@ def augment_batch(
     return x
 
 
-# ---------------------------------------------------------------------------
-# Object classifier
-# ---------------------------------------------------------------------------
+def _domain_content_canvas(images: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """Reflect actual content over known letterbox fill; return original rectangle mask.
+
+    All operations are per-image and label-independent. Reflection introduces
+    no black/gray wedges during geometry changes; original padding is restored
+    after augmentation. Genuine uniform fill-colored borders are ambiguous.
+    """
+    n, channels, h, w = images.shape
+    fill = torch.tensor(PAD_COLOR, device=images.device, dtype=images.dtype).view(1, 3, 1, 1) / 255
+    nonfill = (images - fill).abs().gt(.5 / 255).any(dim=1)
+    row_has, col_has = nonfill.any(dim=2), nonfill.any(dim=1)
+    yy = torch.arange(h, device=images.device).expand(n, h)
+    xx = torch.arange(w, device=images.device).expand(n, w)
+    any_content = nonfill.flatten(1).any(dim=1)
+    top = torch.where(row_has, yy, h).amin(dim=1)
+    bottom = torch.where(row_has, yy + 1, 0).amax(dim=1)
+    left = torch.where(col_has, xx, w).amin(dim=1)
+    right = torch.where(col_has, xx + 1, 0).amax(dim=1)
+    top, bottom = torch.where(any_content, top, 0), torch.where(any_content, bottom, h)
+    left, right = torch.where(any_content, left, 0), torch.where(any_content, right, w)
+    mask_y = (yy >= top[:, None]) & (yy < bottom[:, None])
+    mask_x = (xx >= left[:, None]) & (xx < right[:, None])
+    mask = mask_y[:, None, :, None] & mask_x[:, None, None, :]
+    period_y = (2 * (bottom - top - 1)).clamp_min(1)[:, None]
+    period_x = (2 * (right - left - 1)).clamp_min(1)[:, None]
+    ry, rx = (yy - top[:, None]).remainder(period_y), (xx - left[:, None]).remainder(period_x)
+    iy = top[:, None] + torch.minimum(ry, period_y - ry)
+    ix = left[:, None] + torch.minimum(rx, period_x - rx)
+    canvas = images.gather(2, iy[:, None, :, None].expand(n, channels, h, w))
+    canvas = canvas.gather(3, ix[:, None, None, :].expand(n, channels, h, w))
+    return canvas, mask
+
+
+def augment_domain_batch(
+    images: torch.Tensor, ops: tuple[str, ...], *,
+    content_mask: torch.Tensor | None = None, **settings: Any,
+) -> torch.Tensor:
+    """Training-only augment_batch wrapper; content_mask permits precomputed canvases."""
+    if any(op not in ("flip", "rotation", "translation", "color") for op in ops):
+        raise ValueError("Domain augmentation supports flip, rotation, translation and color")
+    if not ops:
+        return images
+    if content_mask is None:
+        images, content_mask = _domain_content_canvas(images)
+    augmented = augment_batch(images, ops, **settings)
+    fill = torch.tensor(PAD_COLOR, device=images.device, dtype=images.dtype).view(1, 3, 1, 1) / 255
+    return torch.where(content_mask, augmented, fill)
+
+
 
 def _conv_block(c_in: int, c_out: int) -> nn.Sequential:
-    # Two 3x3 conv + batchnorm + ReLU layers, then a 2x2 max-pool that halves height and width.
     return nn.Sequential(
         nn.Conv2d(c_in, c_out, 3, padding=1, bias=False),
         nn.BatchNorm2d(c_out),
@@ -209,8 +230,6 @@ def _conv_block(c_in: int, c_out: int) -> nn.Sequential:
 
 
 class SmallCNN(nn.Module):
-    # Stack of conv blocks (default 4: width -> 2w -> 4w -> 8w), global average pool, dropout, linear head.
-    # Input (N, 3, H, W) normalized images; output (N, num_classes) logits.
     def __init__(
         self,
         num_classes: int,
@@ -236,7 +255,6 @@ class SmallCNN(nn.Module):
         )
 
     def embed(self, x: torch.Tensor) -> torch.Tensor:
-        # Penultimate representation after global average pool (before dropout/linear).
         h = self.features(x)
         return torch.flatten(F.adaptive_avg_pool2d(h, 1), 1)
 
@@ -245,8 +263,6 @@ class SmallCNN(nn.Module):
 
 
 class _ResidualBlock(nn.Module):
-    # Two 3x3 conv + batchnorm layers whose output is added to a shortcut copy of the input, then ReLU.
-    # stride 2 halves height and width; the shortcut is a 1x1 conv when the shape changes.
     def __init__(self, c_in: int, c_out: int, stride: int):
         super().__init__()
         self.main = nn.Sequential(
@@ -265,8 +281,6 @@ class _ResidualBlock(nn.Module):
 
 
 class SmallResNet(nn.Module):
-    # 3x3 stem, then four stages of two residual blocks (width, 2w, 4w, 8w channels; stages 2-4 halve H, W),
-    # global average pool, dropout, linear head. Input normalized (N, 3, H, W); output (N, num_classes) logits.
     def __init__(self, num_classes: int, width: int = 32, dropout: float = 0.3):
         super().__init__()
         widths = [width, width * 2, width * 4, width * 8]
@@ -291,15 +305,13 @@ ARCHITECTURES = {"small": SmallCNN, "resnet": SmallResNet}
 
 @dataclass
 class ObjectClassifier:
-    # One or more trained networks plus the preprocessing and prediction settings they share.
     nets: list[nn.Module]
     mean: torch.Tensor
     std: torch.Tensor
     size: int
     resize_mode: str
     class_names: list[str]
-    tta: bool = False  # also predict on the mirrored image and average
-    # If set (e.g. 0.875), TTA also averages a center crop resized back to HxW (+ its flip).
+    tta: bool = False
     tta_crop_scale: float | None = None
 
 
@@ -325,8 +337,6 @@ def _train_one_net(
     out_images: torch.Tensor | None = None,
     anti_weight: float = 0.0,
 ) -> nn.Module:
-    # Trains one network (ARCHITECTURES[arch]) with Adam or SGD, cross-entropy and a cosine LR schedule.
-    # Batches are augmented, then optionally mixed up (blended in pairs with a Beta(alpha, alpha) weight).
     torch.manual_seed(seed)
     device = x_all.device
     net = ARCHITECTURES[arch](num_classes=num_classes, width=width).to(device)
@@ -373,8 +383,6 @@ def _anti_top_class_loss(
     net: nn.Module, out_images: torch.Tensor, n: int, mean: torch.Tensor, std: torch.Tensor,
     augment: tuple[str, ...], augmentation_settings: dict[str, Any] | None = None,
 ) -> torch.Tensor:
-    # Mean -log(1 - p_top) over n random unlabelled out-domain images, where p_top is the
-    # probability of the net's current top class (the top class index is not differentiated).
     idx = torch.randint(0, len(out_images), (n,), device=out_images.device)
     xb = out_images[idx]
     if augment:
@@ -388,7 +396,7 @@ def train_object_classifier(
     images: torch.Tensor,
     labels: torch.Tensor,
     class_names: list[str],
-    size: int = IMAGE_SIZE,
+    size: int = OBJECT_IMAGE_SIZE,
     resize_mode: str = "squish",
     epochs: int = 40,
     batch_size: int = 32,
@@ -409,8 +417,6 @@ def train_object_classifier(
     out_images: torch.Tensor | None = None,
     anti_weight: float = 0.0,
 ) -> ObjectClassifier:
-    # Trains n_models networks (seeds seed, seed+1, ...) on images in [0, 1] of shape (N, 3, size, size).
-    # Returns them bundled with the normalization stats, resize settings and the tta flag.
     device = get_device()
     mean, std = channel_stats(images)
     x_all, y_all = images.to(device), labels.to(device)
@@ -427,7 +433,6 @@ def train_object_classifier(
 
 
 def _center_crop_resize(images: torch.Tensor, scale: float) -> torch.Tensor:
-    # Center-crop to scale*H x scale*W, then bilinear-resize back to HxW.
     if not (0.0 < scale < 1.0):
         raise ValueError(f"tta crop scale must be in (0, 1), got {scale}")
     _, _, h, w = images.shape
@@ -439,7 +444,6 @@ def _center_crop_resize(images: torch.Tensor, scale: float) -> torch.Tensor:
 
 
 def _predict_views(images: torch.Tensor, tta: bool, tta_crop_scale: float | None) -> list[torch.Tensor]:
-    # Builds the TTA view list for a normalized batch (B, 3, H, W).
     views = [images]
     if tta:
         views.append(images.flip(3))
@@ -452,8 +456,6 @@ def _predict_views(images: torch.Tensor, tta: bool, tta_crop_scale: float | None
 
 @torch.no_grad()
 def predict_proba(clf: ObjectClassifier, images: torch.Tensor, batch_size: int = 256) -> torch.Tensor:
-    # Returns (N, num_classes) class probabilities for images in [0, 1], averaged over every net
-    # and TTA view (flip and optional center-crop), computed on CPU.
     device = next(clf.nets[0].parameters()).device
     x = normalize(images, clf.mean, clf.std)
     out = []
@@ -466,27 +468,19 @@ def predict_proba(clf: ObjectClassifier, images: torch.Tensor, batch_size: int =
 
 
 def object_accuracy(clf: ObjectClassifier, data_dir: str | Path) -> float:
-    # Accuracy of the object classifier alone on a labelled folder, loaded with clf's resize settings.
     images, labels, _ = load_labelled_folder(data_dir, clf.size, clf.resize_mode)
     preds = predict_proba(clf, images).argmax(dim=1)
     return (preds == labels).float().mean().item()
 
 
-# ---------------------------------------------------------------------------
-# Domain classifier (in=0, out=1)
-# ---------------------------------------------------------------------------
 
 DOMAIN_SCORE_MODES = ("proba", "logit_margin", "energy", "mahalanobis")
 DOMAIN_BACKENDS = ("cnn", "sklearn")
-FEATURE_KINDS = ("color", "hog", "lbp", "cnn")
+FEATURE_KINDS = ("color", "hog", "lbp", "cnn", "fft", "sharpness", "wavelet")
 
 
 @dataclass
 class DomainClassifier:
-    # Domain gate: score >= threshold (τ) => treat as out-of-domain.
-    # Higher score always means "more out-of-domain".
-    # backend="cnn": SoftmaxCNN / energy / mahalanobis scores from net(s).
-    # backend="sklearn": handcrafted and/or CNN-embed features + sklearn model.
     mean: torch.Tensor
     std: torch.Tensor
     size: int
@@ -498,21 +492,20 @@ class DomainClassifier:
     ensemble_nets: tuple[SmallCNN, ...] = ()
     maha_mean: torch.Tensor | None = None
     maha_precision: torch.Tensor | None = None
-    invert_score: bool = False  # if True, multiply scores by -1 (higher still means out)
+    invert_score: bool = False
     backend: str = "cnn"
     sk_model: Any = None
     feature_set: tuple[str, ...] = ()
     candidate_name: str = ""
     selection_metrics: dict[str, float] = field(default_factory=dict)
     candidate_rows: list[dict[str, Any]] = field(default_factory=list, repr=False)
-    # Optional z-scored average of sklearn score + CNN proba (fit on train only).
     fuse_cnn: bool = False
     fuse_sk_mean: float = 0.0
     fuse_sk_std: float = 1.0
     fuse_cnn_mean: float = 0.0
     fuse_cnn_std: float = 1.0
     cnn_invert_score: bool = False
-    gating_disabled: bool = False  # if True, threshold is +inf and must stay disabled
+    gating_disabled: bool = False
 
     def all_nets(self) -> tuple[SmallCNN, ...]:
         if self.net is None:
@@ -522,6 +515,12 @@ class DomainClassifier:
 
 def assignment_score(in_acc: float, out_acc: float) -> float:
     return in_acc - 0.4 * abs(out_acc - 0.1)
+
+
+def _validate_domain_images(in_images: torch.Tensor, out_images: torch.Tensor, size: int) -> None:
+    for images in (in_images, out_images):
+        if images.ndim != 4 or images.shape[1] != 3 or tuple(images.shape[-2:]) != (size, size):
+            raise ValueError(f"Domain images must be loaded at configured resolution {size}x{size}")
 
 
 def _train_one_domain_net(
@@ -538,6 +537,10 @@ def _train_one_domain_net(
     lr: float,
     weight_decay: float,
     seed: int,
+    augmentation: tuple[str, ...] = (),
+    augmentation_settings: dict[str, Any] | None = None,
+    mean: torch.Tensor | None = None,
+    std: torch.Tensor | None = None,
 ) -> SmallCNN:
     torch.manual_seed(seed)
     net = SmallCNN(
@@ -553,12 +556,27 @@ def _train_one_domain_net(
     weight = torch.tensor([1.0 / n0, 1.0 / n1], device=device, dtype=torch.float)
     weight = weight / weight.sum() * 2.0
 
+    if augmentation:
+        if mean is None or std is None:
+            raise ValueError("Domain augmentation requires fitting-partition normalization")
+        mean, std = mean.to(device), std.to(device)
+        raw_train = (x_all[train_idx] * std + mean).clamp(0, 1)
+        canvas, content_mask = _domain_content_canvas(raw_train)
+
     net.train()
     for _ in range(epochs):
-        order = train_idx[torch.randperm(len(train_idx), device=device)]
+        shuffle = torch.randperm(len(train_idx), device=device)
+        order = train_idx[shuffle]
         for start in range(0, len(order), batch_size):
             idx = order[start : start + batch_size]
-            loss = F.cross_entropy(net(x_all[idx]), y_all[idx], weight=weight)
+            batch = x_all[idx]
+            if augmentation:
+                local = shuffle[start : start + batch_size]
+                augmented = augment_domain_batch(
+                    canvas[local], augmentation, content_mask=content_mask[local],
+                    **(augmentation_settings or {}))
+                batch = normalize(augmented, mean, std)
+            loss = F.cross_entropy(net(batch), y_all[idx], weight=weight)
             optimizer.zero_grad()
             loss.backward()
             optimizer.step()
@@ -570,7 +588,6 @@ def _train_one_domain_net(
 def _fit_mahalanobis(
     embeds: torch.Tensor, eps: float = 1e-5
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    # Mean / precision of in-domain embeddings (shrink covariance for stability).
     mean = embeds.mean(dim=0)
     centered = embeds - mean
     cov = (centered.T @ centered) / max(1, len(embeds) - 1)
@@ -583,7 +600,7 @@ def _fit_mahalanobis(
 def train_domain_classifier(
     in_images: torch.Tensor,
     out_images: torch.Tensor,
-    size: int = IMAGE_SIZE,
+    size: int = DOMAIN_IMAGE_SIZE,
     resize_mode: str = "squish",
     epochs: int = 30,
     batch_size: int = 32,
@@ -594,16 +611,14 @@ def train_domain_classifier(
     max_fpr: float | str = "auto",
     fpr_budgets: Sequence[float] = FPR_BUDGETS,
     width: int = 32,
-    num_blocks: int = 3,  # capacity sweep: 3 blocks beat 4/5 on handout score
+    num_blocks: int = 3,
     dropout: float = 0.3,
     score_mode: str = "proba",
-    # None => 3-seed ensemble (domain_general sweep winner over single seed).
     ensemble_seeds: Sequence[int] | None = None,
 ) -> DomainClassifier:
-    # Trains one or more SmallCNNs (0=in, 1=out), builds an outness score, then
-    # calibrates τ on held-out training data. Images must be in [0, 1].
     if score_mode not in DOMAIN_SCORE_MODES:
         raise ValueError(f"score_mode must be one of {DOMAIN_SCORE_MODES}")
+    _validate_domain_images(in_images, out_images, size)
     if ensemble_seeds is None:
         ensemble_seeds = (seed, seed + 1, seed + 2)
 
@@ -681,7 +696,6 @@ def train_domain_classifier(
     )
     s_in = predict_domain_score(clf, x[val_in_idx])
     s_out = predict_domain_score(clf, x[val_out_idx])
-    # Ensure higher score = more out-of-domain on the holdout.
     if float(s_out.mean()) < float(s_in.mean()):
         clf.invert_score = True
         s_in = -s_in
@@ -704,14 +718,11 @@ def train_domain_classifier(
 def train_domain_from_folders(
     path_to_in_domain: str | Path,
     path_to_out_domain: str | Path,
-    size: int = IMAGE_SIZE,
-    resize_mode: str = "pad",  # domain_general sweep: pad > squish/crop
+    size: int = DOMAIN_IMAGE_SIZE,
+    resize_mode: str = "pad",
     adaptive: bool = True,
     **kwargs,
 ) -> DomainClassifier:
-    # Load both train folders, then train a domain classifier.
-    # Default: adaptive multi-candidate selection (CNN + handcrafted/sklearn).
-    # Pass adaptive=False for the locked CNN-ensemble baseline only.
     in_images, _, _ = load_labelled_folder(path_to_in_domain, size, resize_mode)
     out_images = load_unlabelled_folder(path_to_out_domain, size, resize_mode)
     if adaptive:
@@ -723,18 +734,13 @@ def train_domain_from_folders(
     )
 
 
-# ---------------------------------------------------------------------------
-# Handcrafted / hybrid domain features + adaptive model selection
-# ---------------------------------------------------------------------------
 
 def _images_to_nhwc_uint8(images: torch.Tensor) -> np.ndarray:
-    # (N, 3, H, W) in [0, 1] -> (N, H, W, 3) uint8
     x = images.detach().float().clamp(0.0, 1.0).permute(0, 2, 3, 1).cpu().numpy()
     return np.rint(x * 255.0).astype(np.uint8)
 
 
 def extract_color_features(images: torch.Tensor, bins: int = 32) -> np.ndarray:
-    # Per-channel RGB + HSV histograms, L1-normalized. Shape (N, 6*bins).
     from skimage.color import rgb2hsv
 
     arr = _images_to_nhwc_uint8(images)
@@ -786,7 +792,7 @@ def extract_lbp_features(
     from skimage.feature import local_binary_pattern
 
     arr = _images_to_nhwc_uint8(images)
-    n_bins = p * (p - 1) + 3  # uniform LBP
+    n_bins = p * (p - 1) + 3
     feats = np.zeros((len(arr), n_bins), dtype=np.float32)
     for i, im in enumerate(arr):
         g = (rgb2gray(im) * 255.0).astype(np.uint8)
@@ -794,6 +800,102 @@ def extract_lbp_features(
         h, _ = np.histogram(codes.ravel(), bins=n_bins, range=(0, n_bins), density=True)
         feats[i] = h.astype(np.float32)
     return feats
+
+
+def _frequency_gray_patches(images: torch.Tensor) -> list[np.ndarray]:
+    """Content-only grayscale patches; never encode pad width or aspect ratio.
+
+    Strip only complete border rows/columns matching our loader's known fill.
+    Remove one additional content-edge pixel and use no zero padding. A genuine
+    uniform fill-colored border is indistinguishable from loader padding; this
+    conservative, deterministic rule is shared by training and inference.
+    """
+    patches = []
+    fill = np.asarray(PAD_COLOR, dtype=np.uint8)
+    for image in _images_to_nhwc_uint8(images):
+        content = np.any(image != fill, axis=2)
+        if content.any():
+            rows, cols = np.where(content)
+            image = image[rows.min():rows.max() + 1, cols.min():cols.max() + 1]
+        gray = image.astype(np.float64) @ np.array([.2126, .7152, .0722]) / 255.
+        if min(gray.shape) >= 8:
+            gray = gray[1:-1, 1:-1]
+        if min(gray.shape) < 8:
+            gray = np.pad(gray, ((0, max(0, 8 - gray.shape[0])),
+                                 (0, max(0, 8 - gray.shape[1]))), mode="edge")
+        patches.append(gray)
+    return patches
+
+
+def extract_fft_features(images: torch.Tensor) -> np.ndarray:
+    """Eight radial AC-energy bands, three coarse ratios and spectral entropy."""
+    features = np.zeros((len(images), 12), dtype=np.float32)
+    for i, gray in enumerate(_frequency_gray_patches(images)):
+        centered = gray - gray.mean()
+        window = np.outer(np.hanning(gray.shape[0]), np.hanning(gray.shape[1]))
+        power = np.abs(np.fft.fft2(centered * window, norm="ortho")) ** 2
+        power[0, 0] = 0.
+        total = power.sum()
+        if total <= 1e-20:
+            continue
+        power /= total
+        fy, fx = np.meshgrid(np.fft.fftfreq(gray.shape[0]),
+                             np.fft.fftfreq(gray.shape[1]), indexing="ij")
+        radius = np.hypot(fy, fx) / np.sqrt(.5)
+        bands = np.minimum((radius * 8).astype(int), 7)
+        features[i, :8] = np.bincount(bands.ravel(), weights=power.ravel(), minlength=8)
+        coarse = np.minimum((radius * 3).astype(int), 2)
+        features[i, 8:11] = np.bincount(coarse.ravel(), weights=power.ravel(), minlength=3)
+        positive = power[power > 0]
+        features[i, 11] = -(positive * np.log(positive)).sum() / np.log(power.size)
+    return features
+
+
+def extract_sharpness_features(images: torch.Tensor) -> np.ndarray:
+    """Laplacian variance plus contrast-normalized Laplacian/gradient statistics."""
+    features = np.zeros((len(images), 4), dtype=np.float32)
+    for i, gray in enumerate(_frequency_gray_patches(images)):
+        center = gray[1:-1, 1:-1]
+        lap = (gray[:-2, 1:-1] + gray[2:, 1:-1]
+               + gray[1:-1, :-2] + gray[1:-1, 2:] - 4 * center)
+        variance = gray.var()
+        lap_variance = lap.var()
+        gradient_energy = (np.diff(gray, axis=0).var() + np.diff(gray, axis=1).var())
+        features[i] = np.log1p([
+            1000 * lap_variance,
+            lap_variance / (variance + 1e-12),
+            np.abs(lap).mean() / (np.sqrt(variance) + 1e-12),
+            gradient_energy / (variance + 1e-12),
+        ])
+    return features
+
+
+def extract_wavelet_features(images: torch.Tensor) -> np.ndarray:
+    """Two-level orthonormal Haar detail statistics, using NumPy only."""
+    features = np.zeros((len(images), 18), dtype=np.float32)
+    for i, gray in enumerate(_frequency_gray_patches(images)):
+        current = gray - gray.mean()
+        offset = 0
+        for _ in range(2):
+            h, w = current.shape
+            current = current[:h - h % 2, :w - w % 2]
+            aa, ab = current[::2, ::2], current[::2, 1::2]
+            ba, bb = current[1::2, ::2], current[1::2, 1::2]
+            ll = (aa + ab + ba + bb) / 2
+            details = ((aa - ab + ba - bb) / 2,
+                       (aa + ab - ba - bb) / 2,
+                       (aa - ab - ba + bb) / 2)
+            total = np.mean(ll ** 2) + sum(np.mean(d ** 2) for d in details)
+            for detail in details:
+                energy = np.mean(detail ** 2)
+                features[i, offset:offset + 3] = [
+                    energy / (total + 1e-20),
+                    np.mean(np.abs(detail)) / (np.sqrt(total) + 1e-12),
+                    np.log1p(np.mean(detail ** 4) / (energy ** 2 + 1e-20)),
+                ]
+                offset += 3
+            current = ll
+    return features
 
 
 @torch.no_grad()
@@ -827,7 +929,6 @@ def extract_domain_features(
     std: torch.Tensor | None = None,
     batch_size: int = 256,
 ) -> np.ndarray:
-    # Concatenate requested feature blocks. All parameters fit downstream on train only.
     parts: list[np.ndarray] = []
     kinds = tuple(feature_set)
     if not kinds:
@@ -841,6 +942,12 @@ def extract_domain_features(
             parts.append(extract_hog_features(images))
         elif kind == "lbp":
             parts.append(extract_lbp_features(images))
+        elif kind == "fft":
+            parts.append(extract_fft_features(images))
+        elif kind == "sharpness":
+            parts.append(extract_sharpness_features(images))
+        elif kind == "wavelet":
+            parts.append(extract_wavelet_features(images))
         elif kind == "cnn":
             if mean is None or std is None:
                 raise ValueError("cnn features require mean/std")
@@ -857,7 +964,6 @@ def domain_separation_metrics(
     scores_out: torch.Tensor | np.ndarray,
     fpr_targets: Sequence[float] = TPR_AT_FPR_TARGETS,
 ) -> dict[str, float]:
-    # Separation metrics with higher score = more out-of-domain.
     s_in = np.asarray(
         scores_in.detach().cpu().numpy() if torch.is_tensor(scores_in) else scores_in,
         dtype=np.float64,
@@ -868,7 +974,6 @@ def domain_separation_metrics(
     ).ravel()
     y = np.concatenate([np.zeros(len(s_in)), np.ones(len(s_out))])
     s = np.concatenate([s_in, s_out])
-    # Guard against constant scores.
     if np.unique(s).size < 2:
         auc = 0.5
     else:
@@ -881,14 +986,12 @@ def domain_separation_metrics(
         pct = int(round(float(fpr) * 100))
         out[f"tpr_at_fpr_{pct}"] = tpr
         tpr_map[pct] = tpr
-    # Weight 5% FPR most (matches our usual auto-budget region); 1% is noisy on small holds.
     out["tpr_at_low_fpr_mean"] = float(np.mean(list(tpr_map.values()))) if tpr_map else 0.0
     out["tpr_at_low_fpr_weighted"] = (
         0.15 * tpr_map.get(1, 0.0)
         + 0.25 * tpr_map.get(2, 0.0)
         + 0.60 * tpr_map.get(5, 0.0)
     )
-    # Auto-budget utility on this split (same λ as τ calibration).
     s_in_t = torch.from_numpy(s_in.astype(np.float32))
     s_out_t = torch.from_numpy(s_out.astype(np.float32))
     tau, budget, _ = auto_select_fpr_budget_domain(s_in_t, s_out_t)
@@ -899,7 +1002,6 @@ def domain_separation_metrics(
     out["auto_fpr"] = fpr_at
     out["auto_tpr"] = tpr_at
     out["auto_utility"] = tpr_at - 2.5 * fpr_at
-    # Primary: operating utility, then weighted low-FPR TPR, then AUC.
     out["primary"] = (
         out["auto_utility"]
         + 0.25 * out["tpr_at_low_fpr_weighted"]
@@ -909,7 +1011,6 @@ def domain_separation_metrics(
 
 
 def _make_sklearn_domain_model(name: str, n_features: int, seed: int) -> Any:
-    # Pipelines fit scaler / optional PCA on training fold only.
     if name == "logreg":
         return Pipeline(
             [
@@ -942,7 +1043,6 @@ def _make_sklearn_domain_model(name: str, n_features: int, seed: int) -> Any:
         )
     if name == "hgb":
         steps: list[tuple[str, Any]] = [("scaler", StandardScaler())]
-        # Cap dimensionality for tree ensembles on wide concatenated features.
         if n_features > 256:
             steps.append(
                 (
@@ -1023,7 +1123,7 @@ def _orient_scores(
 def train_domain_adaptive(
     in_images: torch.Tensor,
     out_images: torch.Tensor,
-    size: int = IMAGE_SIZE,
+    size: int = DOMAIN_IMAGE_SIZE,
     resize_mode: str = "pad",
     epochs: int = 30,
     batch_size: int = 32,
@@ -1040,15 +1140,14 @@ def train_domain_adaptive(
     include_cnn_baseline: bool = True,
     sklearn_candidates: Sequence[tuple[str, tuple[str, ...]]] | None = None,
     split_indices: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] | None = None,
+    *,
+    reuse_backbone: DomainClassifier | None = None,
+    augmentation: tuple[str, ...] = (),
+    augmentation_settings: dict[str, Any] | None = None,
 ) -> DomainClassifier:
-    # Train several domain candidates on one shared holdout split and keep the
-    # strongest low-FPR separator. Fits scalers / PCA / classifiers on train only.
     if ensemble_seeds is None:
         ensemble_seeds = (seed, seed + 1, seed + 2)
     if sklearn_candidates is None:
-        # Keep a compact, diverse set: individual cues, handcrafted fusion, CNN
-        # embeds, and hybrid. Evidence from domain_features sweep retained the
-        # hybrid HGB; weaker/slow candidates (lone LBP, LinearSVC) are omitted.
         sklearn_candidates = (
             ("logreg", ("color",)),
             ("logreg", ("hog",)),
@@ -1068,8 +1167,8 @@ def train_domain_adaptive(
         joined = torch.cat([tr, va])
         if len(joined) != n or len(joined.unique()) != n or joined.min() < 0 or joined.max() >= n:
             raise ValueError("Domain split must partition each domain without overlap")
+    _validate_domain_images(in_images, out_images, size)
     x_all = torch.cat([in_images, out_images], dim=0)
-    # Global index helpers: out images start at len(in_images).
     out_off = len(in_images)
     train_in_x = in_images[in_train]
     train_out_x = out_images[out_train]
@@ -1089,8 +1188,15 @@ def train_domain_adaptive(
     x_norm = normalize(x_all, mean, std).to(device)
     train_idx = torch.cat([in_train, out_train + out_off]).to(device)
 
-    # Shared CNN backbone (also used for embed features).
-    nets = [
+    if reuse_backbone is not None:
+        if split_indices is None:
+            raise ValueError("Backbone reuse requires explicit, verified shared splits")
+        if (reuse_backbone.size != size or reuse_backbone.resize_mode != resize_mode
+                or not torch.allclose(reuse_backbone.mean, mean.cpu(), atol=1e-7, rtol=0)
+                or not torch.allclose(reuse_backbone.std, std.cpu(), atol=1e-7, rtol=0)
+                or len(reuse_backbone.all_nets()) != len(ensemble_seeds)):
+            raise ValueError("Cached backbone metadata/statistics do not match this fit")
+    nets = [net.to(device).eval() for net in reuse_backbone.all_nets()] if reuse_backbone else [
         _train_one_domain_net(
             x_norm,
             y_all,
@@ -1104,6 +1210,8 @@ def train_domain_adaptive(
             lr=lr,
             weight_decay=weight_decay,
             seed=int(s),
+            **({"augmentation": augmentation, "augmentation_settings": augmentation_settings,
+                "mean": mean, "std": std} if augmentation else {}),
         )
         for s in ensemble_seeds
     ]
@@ -1128,7 +1236,6 @@ def train_domain_adaptive(
         s_in, s_out, inverted = _orient_scores(s_in, s_out)
         clf.invert_score = inverted
         metrics = domain_separation_metrics(s_in, s_out)
-        # Penalize large train→holdout AUC gaps (overfit handcrafted ensembles).
         if s_in_train is not None and s_out_train is not None:
             tr_in, tr_out, _ = _orient_scores(s_in_train, s_out_train)
             train_auc = domain_separation_metrics(tr_in, tr_out)["roc_auc"]
@@ -1153,7 +1260,6 @@ def train_domain_adaptive(
 
     import time as _time
 
-    # --- CNN baseline (pad + proba + ensemble) ---
     if include_cnn_baseline:
         t0 = _time.perf_counter()
         cnn_clf = DomainClassifier(
@@ -1183,9 +1289,8 @@ def train_domain_adaptive(
             s_out_train=s_out_tr,
         )
 
-    # Precompute feature blocks once for train/val.
     need_hand = any(
-        k in fs for _, fs in sklearn_candidates for k in ("color", "hog", "lbp")
+        k in fs for _, fs in sklearn_candidates for k in FEATURE_KINDS if k != "cnn"
     )
     need_cnn_feat = any("cnn" in fs for _, fs in sklearn_candidates)
     feat_cache_train: dict[str, np.ndarray] = {}
@@ -1196,6 +1301,9 @@ def train_domain_adaptive(
             ("color", extract_color_features),
             ("hog", extract_hog_features),
             ("lbp", extract_lbp_features),
+            ("fft", extract_fft_features),
+            ("sharpness", extract_sharpness_features),
+            ("wavelet", extract_wavelet_features),
         ):
             if any(kind in fs for _, fs in sklearn_candidates):
                 feat_cache_train[kind] = extractor(torch.cat([train_in_x, train_out_x]))
@@ -1227,7 +1335,6 @@ def train_domain_adaptive(
             model.fit(x_tr, y_train)
             s_in = torch.from_numpy(_sklearn_outness_scores(model, x_vi).astype(np.float32))
             s_out = torch.from_numpy(_sklearn_outness_scores(model, x_vo).astype(np.float32))
-            # Train-split scores for generalization-gap penalty (same images used to fit).
             n_tr_in = len(in_train)
             s_tr = _sklearn_outness_scores(model, x_tr).astype(np.float32)
             s_in_tr = torch.from_numpy(s_tr[:n_tr_in])
@@ -1254,7 +1361,7 @@ def train_domain_adaptive(
                 s_in_train=s_in_tr,
                 s_out_train=s_out_tr,
             )
-        except Exception as exc:  # keep sweep alive if one candidate fails
+        except Exception as exc:
             candidate_rows.append(
                 {
                     "candidate": name,
@@ -1273,7 +1380,6 @@ def train_domain_adaptive(
 
     s_in, s_out = best_scores
     metrics = best.selection_metrics
-    # Disable gating if holdout separation is not meaningful.
     weak = (
         metrics.get("roc_auc", 0.5) < MIN_DOMAIN_AUC
         and metrics.get("tpr_at_fpr_5", 0.0) < MIN_TPR_AT_5FPR
@@ -1370,7 +1476,7 @@ def _score_sklearn_domain(clf: DomainClassifier, images: torch.Tensor) -> torch.
 def predict_domain_score(
     clf: DomainClassifier, images: torch.Tensor, batch_size: int = 256
 ) -> torch.Tensor:
-    # Outness score (higher => more out-of-domain), shape (N,), on CPU.
+    _validate_domain_images(images, images, clf.size)
     if clf.fuse_cnn and clf.sk_model is not None and clf.all_nets():
         sk = _score_sklearn_domain(clf, images)
         cnn = _score_cnn_domain(clf, images, batch_size=batch_size)
@@ -1394,13 +1500,10 @@ def predict_domain_score(
 def predict_domain_proba(
     clf: DomainClassifier, images: torch.Tensor, batch_size: int = 256
 ) -> torch.Tensor:
-    # Backward-compatible alias: returns the calibrated outness score used for gating.
     return predict_domain_score(clf, images, batch_size=batch_size)
 
 
 def calibrate_threshold(p_out_in: torch.Tensor, max_fpr: float = 0.10) -> float:
-    # Choose τ so that roughly max_fpr of in-domain scores are >= τ.
-    # max_fpr <= 0 disables gating with +inf (not 1.0): fused z-scores can exceed 1.
     if max_fpr <= 0.0 or len(p_out_in) == 0:
         return float("inf")
     if max_fpr >= 1.0:
@@ -1415,9 +1518,6 @@ def auto_select_fpr_budget_domain(
     budgets: Sequence[float] = FPR_BUDGETS,
     fpr_penalty: float = 2.5,
 ) -> tuple[float, float, list[dict[str, float]]]:
-    # Pick max_fpr on a training holdout using domain labels only.
-    # Utility = TPR - λ*FPR. λ>1 keeps FPR low (in-domain accuracy dominates the
-    # assignment score). Plain Youden (λ=1) was too aggressive on the handout.
     rows: list[dict[str, float]] = []
     best_tau, best_budget, best_util = float("inf"), 0.0, float("-inf")
     for budget in budgets:
@@ -1446,8 +1546,6 @@ def auto_select_fpr_budget(
     budgets: Sequence[float] = FPR_BUDGETS,
     seed: int = RANDOM_SEED,
 ) -> tuple[float, float, list[dict[str, float]]]:
-    # Picks max_fpr by a train-holdout proxy score: gated images take the least likely class, and
-    # out_hat = (1-r) * mean object confidence on ungated out images.
     rows: list[dict[str, float]] = []
     best_tau, best_budget, best_score = float("inf"), 0.0, float("-inf")
     n_classes = obj_probs_in_val.shape[1]
@@ -1466,7 +1564,6 @@ def auto_select_fpr_budget(
             conf = obj_probs_out_val[ungated].max(dim=1).values.mean().item()
         else:
             conf = chance
-        # Gated images get the least likely class, so they count as ~0 correct.
         out_hat = (1.0 - r) * conf
         score = assignment_score(in_acc, out_hat)
         rows.append(
@@ -1496,7 +1593,6 @@ def apply_auto_fpr_budget(
     budgets: Sequence[float] = FPR_BUDGETS,
     seed: int = RANDOM_SEED,
 ) -> tuple[DomainClassifier, list[dict[str, float]]]:
-    # Sets domain_clf.threshold / selected_max_fpr from holdout auto-selection.
     if domain_clf.gating_disabled or domain_clf.selection_metrics.get("gating_disabled", 0.0) >= 1.0:
         domain_clf.gating_disabled = True
         domain_clf.threshold = float("inf")
@@ -1530,7 +1626,6 @@ def domain_accuracy(
     in_images: torch.Tensor | None = None,
     out_images: torch.Tensor | None = None,
 ) -> dict[str, float]:
-    # Domain metrics from folders or tensors. Predict out when p_out >= τ.
     if in_images is None:
         if in_dir is None:
             raise ValueError("provide in_dir or in_images")
@@ -1563,28 +1658,25 @@ def domain_accuracy(
     }
 
 
-# ---------------------------------------------------------------------------
-# Assignment entry points
-# ---------------------------------------------------------------------------
 
-# Adopted augmentation experiment B-7 (results/combined/augmentation_summary.md).
 OBJECT_SETTINGS: dict[str, Any] = dict(
-    size=IMAGE_SIZE,
+    size=OBJECT_IMAGE_SIZE,
     resize_mode="squish",
     epochs=40,
     augment=("flip", "color"),
     augmentation_settings={"color_jitter": 0.15},
     label_smoothing=0.1,
-    n_models=7,  # Same recipe for held-out calibration and final full-data fits.
+    n_models=7,
     tta=True,
     tta_crop_scale=None,
-    anti_weight=0.3,  # weight of the push-away-from-top-class loss on out-domain train images
+    anti_weight=0.3,
 )
+
+DOMAIN_SETTINGS: dict[str, Any] = dict(size=DOMAIN_IMAGE_SIZE, resize_mode="pad")
 
 
 @dataclass
 class A4Model:
-    # The full system: an object classifier plus a domain gate that sends out-of-domain images to the least likely class.
     obj: ObjectClassifier
     dom: DomainClassifier
 
@@ -1603,15 +1695,14 @@ def refine_domain_gate(
     val_fraction: float = 0.2,
     seed: int = RANDOM_SEED,
 ) -> DomainClassifier:
-    # Optionally fuse sklearn + CNN domain scores, then set τ with an object-aware
-    # assignment-score proxy on a training holdout (never uses eval folders).
-    # `obj` must not have been trained on in_val_idx (see learn()).
     if dom.gating_disabled or dom.selection_metrics.get("gating_disabled", 0.0) >= 1.0:
         dom.gating_disabled = True
         dom.threshold = float("inf")
         dom.selected_max_fpr = 0.0
         return dom
-    in_dom, _, _ = load_labelled_folder(path_to_in_domain, dom.size, dom.resize_mode)
+    in_dom, domain_labels, domain_names = load_labelled_folder(path_to_in_domain, dom.size, dom.resize_mode)
+    if not torch.equal(domain_labels, in_obj_labels) or domain_names != obj.class_names:
+        raise ValueError("Object and domain loading must preserve image/label ordering")
     out_dom = load_unlabelled_folder(path_to_out_domain, dom.size, dom.resize_mode)
     out_obj = load_unlabelled_folder(path_to_out_domain, obj.size, obj.resize_mode)
 
@@ -1622,11 +1713,27 @@ def refine_domain_gate(
     if not torch.equal(out_val, expected[3]):
         raise ValueError("Out-domain calibration split must match domain training")
 
-    in_tr, in_val = in_train_idx, in_val_idx
-    y_in = in_obj_labels
     obj_in = predict_proba(obj, in_obj_images)
     obj_out = predict_proba(obj, out_obj)
+    return calibrate_domain_gate(
+        dom, in_dom, out_dom, obj_in[in_val_idx], in_obj_labels[in_val_idx], obj_out[out_val],
+        in_train_idx=in_train_idx, in_val_idx=in_val_idx, out_val_idx=out_val, seed=seed,
+    )
 
+
+def calibrate_domain_gate(
+    dom: DomainClassifier, in_dom: torch.Tensor, out_dom: torch.Tensor,
+    obj_in_val: torch.Tensor, labels_val: torch.Tensor, obj_out_val: torch.Tensor,
+    *, in_train_idx: torch.Tensor, in_val_idx: torch.Tensor, out_val_idx: torch.Tensor,
+    seed: int = RANDOM_SEED,
+) -> DomainClassifier:
+    """Same production refinement, accepting cached unseen object predictions."""
+    if dom.gating_disabled or dom.selection_metrics.get("gating_disabled", 0.0) >= 1.0:
+        dom.gating_disabled = True
+        dom.threshold, dom.selected_max_fpr = float("inf"), 0.0
+        return dom
+    _validate_domain_images(in_dom, out_dom, dom.size)
+    in_tr, in_val, out_val = in_train_idx, in_val_idx, out_val_idx
     can_fuse = dom.sk_model is not None and bool(dom.all_nets())
     if can_fuse:
         sk_in = _score_sklearn_domain(dom, in_dom)
@@ -1658,9 +1765,9 @@ def refine_domain_gate(
     tau, bud, _ = auto_select_fpr_budget(
         scores_in[in_val],
         scores_out[out_val],
-        obj_in[in_val],
-        y_in[in_val],
-        obj_out[out_val],
+        obj_in_val,
+        labels_val,
+        obj_out_val,
         budgets=GATE_FPR_BUDGETS,
         seed=seed,
     )
@@ -1673,30 +1780,27 @@ def refine_domain_gate(
 
 
 def learn(path_to_in_domain: str, path_to_out_domain: str) -> A4Model:
-    # Trains object + domain gate. Gate τ uses an object model that never saw the
-    # in-domain calibration holdout; the deployed object is then refit on all in-domain train.
     images, labels, class_names = load_labelled_folder(
         path_to_in_domain, OBJECT_SETTINGS["size"], OBJECT_SETTINGS["resize_mode"]
     )
-    out_images = load_unlabelled_folder(path_to_out_domain, IMAGE_SIZE, "pad")
+    out_images = load_unlabelled_folder(
+        path_to_out_domain, DOMAIN_SETTINGS["size"], DOMAIN_SETTINGS["resize_mode"])
     out_obj_images = load_unlabelled_folder(
         path_to_out_domain, OBJECT_SETTINGS["size"], OBJECT_SETTINGS["resize_mode"]
     )
     split = calibration_split(labels, len(out_images))
     in_train_idx, in_val_idx, _, out_val_idx = split
     if not len(in_val_idx) or not len(out_val_idx):
-        # Too little data for honest calibration: keep all labelled data and no gate.
         obj = train_object_classifier(
             images, labels, class_names, seed=RANDOM_SEED, out_images=out_obj_images, **OBJECT_SETTINGS
         )
         dom = DomainClassifier(
             mean=torch.zeros(1, 3, 1, 1), std=torch.ones(1, 3, 1, 1),
-            size=IMAGE_SIZE, resize_mode="pad", threshold=float("inf"),
+            size=DOMAIN_SETTINGS["size"], resize_mode=DOMAIN_SETTINGS["resize_mode"], threshold=float("inf"),
             gating_disabled=True, selected_max_fpr=0.0,
         )
         return A4Model(obj, dom)
 
-    # Calibration object: held-out in-domain images stay unseen for a honest gate proxy.
     obj_cal = train_object_classifier(
         images[in_train_idx],
         labels[in_train_idx],
@@ -1705,9 +1809,12 @@ def learn(path_to_in_domain: str, path_to_out_domain: str) -> A4Model:
         out_images=out_obj_images,
         **OBJECT_SETTINGS,
     )
-    in_domain_images, _, _ = load_labelled_folder(path_to_in_domain, IMAGE_SIZE, "pad")
+    in_domain_images, domain_labels, domain_names = load_labelled_folder(
+        path_to_in_domain, DOMAIN_SETTINGS["size"], DOMAIN_SETTINGS["resize_mode"])
+    if not torch.equal(domain_labels, labels) or domain_names != class_names:
+        raise ValueError("Object and domain loading must preserve image/label ordering")
     dom = train_domain_adaptive(
-        in_domain_images, out_images, seed=RANDOM_SEED, split_indices=split,
+        in_domain_images, out_images, **DOMAIN_SETTINGS, seed=RANDOM_SEED, split_indices=split,
     )
     dom = refine_domain_gate(
         dom,
@@ -1721,8 +1828,7 @@ def learn(path_to_in_domain: str, path_to_out_domain: str) -> A4Model:
         out_val_idx=out_val_idx,
         seed=RANDOM_SEED,
     )
-    # Deployed object uses the full in-domain training set (τ already fixed).
-    del obj_cal  # release temporary ensemble before training the deployed one
+    del obj_cal
     obj = train_object_classifier(
         images, labels, class_names, seed=RANDOM_SEED, out_images=out_obj_images, **OBJECT_SETTINGS
     )
@@ -1731,10 +1837,11 @@ def learn(path_to_in_domain: str, path_to_out_domain: str) -> A4Model:
 
 @torch.no_grad()
 def predict_labels(model: A4Model, data_dir: str | Path) -> tuple[torch.Tensor, torch.Tensor]:
-    # Predicts a class index for every image under data_dir/<class_name>/; returns (predictions, true labels).
-    # Images the domain gate flags as out-of-domain get the object classifier's least likely class.
     obj_images, eval_labels, eval_names = load_labelled_folder(data_dir, model.obj.size, model.obj.resize_mode)
-    dom_images, _, _ = load_labelled_folder(data_dir, model.dom.size, model.dom.resize_mode)
+    dom_images, domain_labels, domain_names = load_labelled_folder(
+        data_dir, model.dom.size, model.dom.resize_mode)
+    if not torch.equal(domain_labels, eval_labels) or domain_names != eval_names:
+        raise ValueError("Object and domain inference ordering differs")
 
     name_to_idx = {name: i for i, name in enumerate(model.obj.class_names)}
     folder_to_train = torch.tensor([name_to_idx.get(name, -1) for name in eval_names], dtype=torch.long)
@@ -1751,6 +1858,5 @@ def predict_labels(model: A4Model, data_dir: str | Path) -> tuple[torch.Tensor, 
 
 
 def compute_accuracy(path_to_eval_folder: str, model: A4Model) -> float:
-    # Fraction of images in the labelled eval folder whose predicted class matches their folder name.
     preds, true_labels = predict_labels(model, path_to_eval_folder)
     return (preds == true_labels).float().mean().item()

@@ -1,3 +1,4 @@
+import inspect
 import unittest
 from unittest.mock import patch
 
@@ -59,11 +60,13 @@ class AugmentationTests(unittest.TestCase):
 
     def test_strength_is_forwarded_to_trainer(self):
         settings = {"color_jitter": .15}
+        signature = inspect.signature(a._train_one_net)
         with patch.object(a, "get_device", return_value=torch.device("cpu")), \
              patch.object(a, "_train_one_net", return_value=torch.nn.Identity()) as fit:
             a.train_object_classifier(torch.rand(4, 3, 8, 8), torch.tensor([0, 1, 0, 1]),
                                       ["first", "second"], augmentation_settings=settings)
-        self.assertEqual(fit.call_args.args[-1], settings)
+        forwarded = signature.bind(*fit.call_args.args, **fit.call_args.kwargs).arguments
+        self.assertEqual(forwarded["augmentation_settings"], settings)
 
     def test_learn_forwards_strengths_after_shared_split(self):
         x, y = torch.rand(20, 3, 8, 8), torch.tensor([0] * 10 + [1] * 10)

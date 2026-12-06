@@ -102,7 +102,7 @@ class CalibrationTests(unittest.TestCase):
     def test_refinement_uses_d_but_keeps_threshold_dynamic(self):
         labels = torch.tensor([0] * 10 + [1] * 10)
         tr, va, _, ova = a.calibration_split(labels, 10)
-        images = torch.zeros(20, 3, 4, 4)
+        images = torch.zeros(20, 3, 64, 64)
         dom = a.DomainClassifier(
             torch.zeros(1, 3, 1, 1), torch.ones(1, 3, 1, 1), 64, "pad", float("inf")
         )
