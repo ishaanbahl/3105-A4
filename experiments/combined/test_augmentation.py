@@ -63,7 +63,7 @@ class AugmentationTests(unittest.TestCase):
              patch.object(a, "_train_one_net", return_value=torch.nn.Identity()) as fit:
             a.train_object_classifier(torch.rand(4, 3, 8, 8), torch.tensor([0, 1, 0, 1]),
                                       ["first", "second"], augmentation_settings=settings)
-        self.assertEqual(fit.call_args.args[-1], settings)
+        self.assertEqual(fit.call_args.args[-3], settings)
 
     def test_learn_forwards_strengths_after_shared_split(self):
         x, y = torch.rand(20, 3, 8, 8), torch.tensor([0] * 10 + [1] * 10)
