@@ -60,7 +60,7 @@ class CalibrationTests(unittest.TestCase):
              patch.object(a, "train_object_classifier", side_effect=["temporary", "final"]) as train, \
              patch.object(a, "train_domain_adaptive", return_value="domain") as domain, \
              patch.object(a, "refine_domain_gate", return_value="calibrated") as refine:
-            model = a.learn("in", "out")
+            model = a.learn_split_calibrated("in", "out")
         self.assertTrue(torch.equal(train.call_args_list[0].args[0], x[split[0]]))
         self.assertTrue(torch.equal(train.call_args_list[1].args[0], x))
         for call in train.call_args_list:
@@ -92,7 +92,7 @@ class CalibrationTests(unittest.TestCase):
              patch.object(a, "load_unlabelled_folder", return_value=x[:1]), \
              patch.object(a, "train_object_classifier", return_value="object") as train, \
              patch.object(a, "train_domain_adaptive", side_effect=AssertionError("no valid holdout")):
-            result = a.learn("in", "out")
+            result = a.learn_split_calibrated("in", "out")
         self.assertTrue(result.dom.gating_disabled)
         self.assertEqual(result.dom.threshold, float("inf"))
         self.assertEqual(train.call_args.kwargs["n_models"], 7)

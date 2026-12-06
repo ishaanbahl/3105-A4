@@ -63,7 +63,7 @@ class AugmentationTests(unittest.TestCase):
              patch.object(a, "_train_one_net", return_value=torch.nn.Identity()) as fit:
             a.train_object_classifier(torch.rand(4, 3, 8, 8), torch.tensor([0, 1, 0, 1]),
                                       ["first", "second"], augmentation_settings=settings)
-        self.assertEqual(fit.call_args.args[-1], settings)
+        self.assertEqual(fit.call_args.args[-3], settings)
 
     def test_learn_forwards_strengths_after_shared_split(self):
         x, y = torch.rand(20, 3, 8, 8), torch.tensor([0] * 10 + [1] * 10)
@@ -75,7 +75,7 @@ class AugmentationTests(unittest.TestCase):
              patch.object(a, "train_object_classifier", side_effect=["temporary", "full"]) as fit, \
              patch.object(a, "train_domain_adaptive", return_value="domain"), \
              patch.object(a, "refine_domain_gate", return_value="calibrated"):
-            a.learn("in", "out")
+            a.learn_split_calibrated("in", "out")
         self.assertEqual(len(fit.call_args_list[0].args[0]), 16)
         self.assertEqual(len(fit.call_args_list[1].args[0]), 20)
         self.assertTrue(all(call.kwargs["augmentation_settings"] == settings

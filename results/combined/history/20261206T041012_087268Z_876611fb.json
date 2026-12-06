@@ -1,0 +1,51 @@
+{
+  "run_id": "20261206T041012_087268Z_876611fb",
+  "recorded_utc": "2026-12-06T04:10:12.087268+00:00",
+  "experiment": "full_eval",
+  "imported": false,
+  "execution_time_known": true,
+  "content_sha256": "46390e3a457f83f7b45bf3b499f1b7da8247f438ba81bfb54afddb3332fd91da",
+  "source_file": "results/combined/full_eval_latest.json",
+  "provenance": {
+    "git_commit": "33b14872e07ef3fabe10393bf59b772fbc376266",
+    "git_status": "M A4codes.py\n M experiments/combined/test_augmentation.py\n M experiments/combined/test_calibration.py",
+    "a4codes_sha256": "a854680e7d2ead7408c98dc8e83ba513b73b8fcbedfc612f176e44fdb05a9e86",
+    "runner_sha256": "f3f76e7f53e8b57a771ab0935aac8accd0e5ea1300f9440d55545ddedfb3bf4a",
+    "command": [
+      "experiments/combined/run_eval.py"
+    ],
+    "python": "3.12.6"
+  },
+  "payload": {
+    "in_accuracy": 0.6554744243621826,
+    "out_accuracy": 0.2083333283662796,
+    "assignment_score": 0.6121410930156708,
+    "train_seconds": 899.9788874170044,
+    "total_seconds": 923.319999792031,
+    "fpr": 0.08029197156429291,
+    "fnr": 0.47537878155708313,
+    "tau": 0.9035087823867798,
+    "selected_fpr_budget": 0.13,
+    "domain_candidate": "ensemble_gate[domain+joint]",
+    "gating_disabled": false,
+    "object_models": 7,
+    "settings": {
+      "size": 64,
+      "resize_mode": "squish",
+      "epochs": 40,
+      "augment": [
+        "flip",
+        "color"
+      ],
+      "augmentation_settings": {
+        "color_jitter": 0.15
+      },
+      "label_smoothing": 0.1,
+      "n_models": 7,
+      "tta": true,
+      "tta_crop_scale": null,
+      "anti_weight": 0.3
+    },
+    "seed": 42
+  }
+}
