@@ -75,7 +75,7 @@ class AugmentationTests(unittest.TestCase):
              patch.object(a, "train_object_classifier", side_effect=["temporary", "full"]) as fit, \
              patch.object(a, "train_domain_adaptive", return_value="domain"), \
              patch.object(a, "refine_domain_gate", return_value="calibrated"):
-            a.learn("in", "out")
+            a.learn_split_calibrated("in", "out")
         self.assertEqual(len(fit.call_args_list[0].args[0]), 16)
         self.assertEqual(len(fit.call_args_list[1].args[0]), 20)
         self.assertTrue(all(call.kwargs["augmentation_settings"] == settings

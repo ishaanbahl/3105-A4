@@ -1371,6 +1371,8 @@ def predict_domain_score(
     clf: DomainClassifier, images: torch.Tensor, batch_size: int = 256
 ) -> torch.Tensor:
     # Outness score (higher => more out-of-domain), shape (N,), on CPU.
+    if isinstance(clf, EnsembleGate):
+        return ensemble_gate_score(clf, images)
     if clf.fuse_cnn and clf.sk_model is not None and clf.all_nets():
         sk = _score_sklearn_domain(clf, images)
         cnn = _score_cnn_domain(clf, images, batch_size=batch_size)
@@ -1586,7 +1588,7 @@ OBJECT_SETTINGS: dict[str, Any] = dict(
 class A4Model:
     # The full system: an object classifier plus a domain gate that sends out-of-domain images to the least likely class.
     obj: ObjectClassifier
-    dom: DomainClassifier
+    dom: DomainClassifier | EnsembleGate
 
 
 def refine_domain_gate(
@@ -1672,8 +1674,203 @@ def refine_domain_gate(
     return dom
 
 
+# ---------------------------------------------------------------------------
+# Cross-fitted ensemble gate (binary domain CNNs + joint 11-way CNNs)
+# ---------------------------------------------------------------------------
+
+GATE_SETTINGS: dict[str, Any] = dict(
+    folds=5,  # gate nets per kind; net k skips fold k
+    size=IMAGE_SIZE,
+    resize_mode="pad",
+    fpr_penalty=2.5,  # threshold maximizes TPR - fpr_penalty * FPR on held-out fold scores
+    max_fpr=0.20,  # largest held-out FPR the threshold search considers
+    joint_epochs=40,
+    joint_anti_weight=0.3,
+    domain_epochs=30,
+)
+
+
+@dataclass
+class EnsembleGate:
+    # Flags an image as out-of-domain when its averaged z-scored outness is >= threshold.
+    # members[kind] holds (net, mean, std); kind is "domain" (2-way) or "joint" (11-way, last class = out).
+    members: dict[str, list[tuple[nn.Module, torch.Tensor, torch.Tensor]]]
+    z_stats: dict[str, tuple[float, float]]  # per kind: (mean, std) of held-out in-domain scores
+    size: int
+    resize_mode: str
+    threshold: float = float("inf")
+    selected_max_fpr: float = 0.0  # held-out in-domain FPR at the chosen threshold
+    gating_disabled: bool = True
+    candidate_name: str = "ensemble_gate[domain+joint]"
+    selection_metrics: dict[str, float] = field(default_factory=dict)
+    heldout_scores: tuple[torch.Tensor, torch.Tensor] | None = field(default=None, repr=False)  # (in, out)
+
+
+def _fold_ids(labels: torch.Tensor | None, n: int, k: int, generator: torch.Generator) -> torch.Tensor:
+    # Assigns each of n items a fold in [0, k); stratified by class when labels are given.
+    folds = torch.empty(n, dtype=torch.long)
+    groups = [torch.arange(n)] if labels is None else [torch.where(labels == c)[0] for c in labels.unique()]
+    for idx in groups:
+        idx = idx[torch.randperm(len(idx), generator=generator)]
+        folds[idx] = (torch.arange(len(idx)) + int(torch.randint(k, (1,), generator=generator))) % k
+    return folds
+
+
+def _train_joint_gate_net(
+    x_in: torch.Tensor, y_in: torch.Tensor, x_out: torch.Tensor, num_classes: int,
+    epochs: int, anti_weight: float, seed: int,
+) -> tuple[nn.Module, torch.Tensor, torch.Tensor]:
+    # Trains a SmallCNN with num_classes + 1 outputs: in-domain images take their class, out-domain the extra class.
+    # Each step pairs a batch of in-domain images with an equal random batch of out-domain images.
+    torch.manual_seed(seed)
+    device = x_in.device
+    mean, std = channel_stats(x_in)
+    net = SmallCNN(num_classes + 1).to(device)
+    optimizer = torch.optim.Adam(net.parameters(), lr=1e-3, weight_decay=1e-4)
+    batch = 32
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs * ((len(x_in) + batch - 1) // batch))
+    augment, settings = OBJECT_SETTINGS["augment"], OBJECT_SETTINGS["augmentation_settings"]
+    out_label = torch.full((batch,), num_classes, device=device)
+    net.train()
+    for _ in range(epochs):
+        order = torch.randperm(len(x_in), device=device)
+        for start in range(0, len(x_in), batch):
+            idx = order[start:start + batch]
+            out_idx = torch.randint(0, len(x_out), (len(idx),), device=device)
+            xb = augment_batch(torch.cat([x_in[idx], x_out[out_idx]]), augment, **settings)
+            logits = net(normalize(xb, mean, std))
+            logits_in, logits_out = logits[:len(idx)], logits[len(idx):]
+            loss = (F.cross_entropy(logits_in, y_in[idx], label_smoothing=OBJECT_SETTINGS["label_smoothing"])
+                    + F.cross_entropy(logits_out, out_label[:len(idx)]))
+            if anti_weight > 0:
+                probs = F.softmax(logits_out[:, :num_classes], dim=1)
+                top = probs.detach().argmax(dim=1, keepdim=True)
+                loss = loss - anti_weight * torch.log1p(-probs.gather(1, top).clamp(max=1 - 1e-4)).mean()
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            scheduler.step()
+    net.eval()
+    return net, mean, std
+
+
+def _train_binary_gate_net(
+    x_in: torch.Tensor, x_out: torch.Tensor, epochs: int, seed: int,
+) -> tuple[nn.Module, torch.Tensor, torch.Tensor]:
+    # Trains a 3-block SmallCNN to separate in-domain (0) from out-domain (1) images.
+    x = torch.cat([x_in, x_out])
+    y = torch.cat([torch.zeros(len(x_in)), torch.ones(len(x_out))]).long().to(x.device)
+    mean, std = channel_stats(x)
+    std = std.clamp_min(1e-6)
+    net = _train_one_domain_net(
+        normalize(x, mean, std), y, torch.arange(len(x), device=x.device), x.device,
+        width=32, num_blocks=3, dropout=0.3, epochs=epochs, batch_size=32, lr=1e-3,
+        weight_decay=1e-4, seed=seed,
+    )
+    return net, mean, std
+
+
+@torch.no_grad()
+def _gate_member_scores(
+    kind: str, members: Sequence[tuple[nn.Module, torch.Tensor, torch.Tensor]], images: torch.Tensor,
+    batch_size: int = 256,
+) -> torch.Tensor:
+    # Outness of each image averaged over members and a horizontal flip; returned on CPU.
+    # domain: logit(out) - logit(in); joint: logit(out) - logsumexp(class logits).
+    device = next(members[0][0].parameters()).device
+    totals = torch.zeros(len(images))
+    for net, mean, std in members:
+        for start in range(0, len(images), batch_size):
+            xb = normalize(images[start:start + batch_size].to(device), mean.to(device), std.to(device))
+            for view in (xb, xb.flip(3)):
+                logits = net(view)
+                if kind == "joint":
+                    s = logits[:, -1] - torch.logsumexp(logits[:, :-1], dim=1)
+                else:
+                    s = logits[:, 1] - logits[:, 0]
+                totals[start:start + batch_size] += s.cpu()
+    return totals / (2 * len(members))
+
+
+def ensemble_gate_score(gate: EnsembleGate, images: torch.Tensor) -> torch.Tensor:
+    # Mean over gate kinds of each kind's z-scored outness; higher means more out-of-domain.
+    parts = []
+    for kind, members in gate.members.items():
+        mu, sd = gate.z_stats[kind]
+        parts.append((_gate_member_scores(kind, members, images) - mu) / sd)
+    return torch.stack(parts).mean(dim=0)
+
+
+def train_ensemble_gate(
+    in_images: torch.Tensor, in_labels: torch.Tensor, out_images: torch.Tensor,
+    num_classes: int, settings: dict[str, Any] = GATE_SETTINGS, seed: int = RANDOM_SEED,
+) -> EnsembleGate:
+    # Trains settings["folds"] nets of each gate kind, net k skipping fold k of both domains.
+    # Held-out fold scores set the z-score stats and the threshold; images must already use the gate's resize.
+    k = settings["folds"]
+    gate = EnsembleGate({"domain": [], "joint": []}, {}, settings["size"], settings["resize_mode"])
+    if k < 2 or len(in_images) < k or len(out_images) < k:
+        return gate
+    g = torch.Generator().manual_seed(seed)
+    fold_in, fold_out = _fold_ids(in_labels, len(in_images), k, g), _fold_ids(None, len(out_images), k, g)
+    device = get_device()
+    x_in, y_in, x_out = in_images.to(device), in_labels.to(device), out_images.to(device)
+    held = {kind: (torch.zeros(len(in_images)), torch.zeros(len(out_images))) for kind in gate.members}
+    for f in range(k):
+        tr_in, tr_out = (fold_in != f).to(device), (fold_out != f).to(device)
+        members = {
+            "domain": _train_binary_gate_net(x_in[tr_in], x_out[tr_out], settings["domain_epochs"], seed + 200 + f),
+            "joint": _train_joint_gate_net(
+                x_in[tr_in], y_in[tr_in], x_out[tr_out], num_classes,
+                settings["joint_epochs"], settings["joint_anti_weight"], seed + 100 + f,
+            ),
+        }
+        for kind, member in members.items():
+            gate.members[kind].append(member)
+            held[kind][0][fold_in == f] = _gate_member_scores(kind, [member], in_images[fold_in == f])
+            held[kind][1][fold_out == f] = _gate_member_scores(kind, [member], out_images[fold_out == f])
+
+    s_in = torch.zeros(len(in_images))
+    s_out = torch.zeros(len(out_images))
+    for kind, (h_in, h_out) in held.items():
+        mu, sd = float(h_in.mean()), float(h_in.std().clamp_min(1e-6))
+        gate.z_stats[kind] = (mu, sd)
+        s_in += (h_in - mu) / sd / len(held)
+        s_out += (h_out - mu) / sd / len(held)
+
+    gate.heldout_scores = (s_in, s_out)
+    metrics = domain_separation_metrics(s_in, s_out)
+    budgets = tuple(float(b) for b in np.linspace(0.0, settings["max_fpr"], 41))
+    tau, budget, _ = auto_select_fpr_budget_domain(s_in, s_out, budgets, settings["fpr_penalty"])
+    weak = metrics["roc_auc"] < MIN_DOMAIN_AUC and metrics["tpr_at_fpr_5"] < MIN_TPR_AT_5FPR
+    gate.gating_disabled = weak or budget <= 0.0
+    gate.threshold = float("inf") if gate.gating_disabled else tau
+    gate.selected_max_fpr = 0.0 if gate.gating_disabled else budget
+    gate.selection_metrics = {**metrics, "heldout_fpr": float((s_in >= gate.threshold).float().mean()),
+                              "heldout_tpr": float((s_out >= gate.threshold).float().mean())}
+    return gate
+
+
 def learn(path_to_in_domain: str, path_to_out_domain: str) -> A4Model:
-    # Trains object + domain gate. Gate τ uses an object model that never saw the
+    # Trains the object ensemble once on all in-domain data, plus a cross-fitted ensemble gate.
+    # The gate threshold comes from the gate's own held-out fold scores.
+    images, labels, class_names = load_labelled_folder(
+        path_to_in_domain, OBJECT_SETTINGS["size"], OBJECT_SETTINGS["resize_mode"]
+    )
+    out_obj_images = load_unlabelled_folder(
+        path_to_out_domain, OBJECT_SETTINGS["size"], OBJECT_SETTINGS["resize_mode"]
+    )
+    gate_in, gate_labels, _ = load_labelled_folder(path_to_in_domain, GATE_SETTINGS["size"], GATE_SETTINGS["resize_mode"])
+    gate_out = load_unlabelled_folder(path_to_out_domain, GATE_SETTINGS["size"], GATE_SETTINGS["resize_mode"])
+    gate = train_ensemble_gate(gate_in, gate_labels, gate_out, len(class_names))
+    obj = train_object_classifier(
+        images, labels, class_names, seed=RANDOM_SEED, out_images=out_obj_images, **OBJECT_SETTINGS
+    )
+    return A4Model(obj, gate)
+
+
+def learn_split_calibrated(path_to_in_domain: str, path_to_out_domain: str) -> A4Model:
+    # Previous pipeline: trains object + domain gate. Gate τ uses an object model that never saw the
     # in-domain calibration holdout; the deployed object is then refit on all in-domain train.
     images, labels, class_names = load_labelled_folder(
         path_to_in_domain, OBJECT_SETTINGS["size"], OBJECT_SETTINGS["resize_mode"]
