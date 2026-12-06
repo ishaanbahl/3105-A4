@@ -1,0 +1,194 @@
+[
+  {
+    "configuration": "A",
+    "tau": 0.784091055393219,
+    "selected_fpr_budget": 0.05,
+    "calibration_object_accuracy": 0.985401451587677,
+    "training_seconds": 265.6733897080121,
+    "proxy_candidates": [
+      {
+        "max_fpr": 0.0,
+        "tau": 1.0,
+        "in_acc_proxy": 0.985401451587677,
+        "out_acc_proxy": 0.5545693039894104,
+        "score_proxy": 0.8035737299919128,
+        "gated_out_frac": 0.0
+      },
+      {
+        "max_fpr": 0.05,
+        "tau": 0.784091055393219,
+        "in_acc_proxy": 0.9343065619468689,
+        "out_acc_proxy": 0.3682083763305652,
+        "score_proxy": 0.8270232114146429,
+        "gated_out_frac": 0.380952388048172
+      },
+      {
+        "max_fpr": 0.1,
+        "tau": 0.7280290126800537,
+        "in_acc_proxy": 0.8832116723060608,
+        "out_acc_proxy": 0.31163423548335345,
+        "score_proxy": 0.7985579781127194,
+        "gated_out_frac": 0.5047619342803955
+      },
+      {
+        "max_fpr": 0.15,
+        "tau": 0.6725850701332092,
+        "in_acc_proxy": 0.8613138794898987,
+        "out_acc_proxy": 0.29408097858740945,
+        "score_proxy": 0.7836814880549349,
+        "gated_out_frac": 0.5523809790611267
+      },
+      {
+        "max_fpr": 0.2,
+        "tau": 0.5533504486083984,
+        "in_acc_proxy": 0.8321167826652527,
+        "out_acc_proxy": 0.23878880354743615,
+        "score_proxy": 0.7766012612462783,
+        "gated_out_frac": 0.6952381134033203
+      },
+      {
+        "max_fpr": 0.3,
+        "tau": 0.5003986954689026,
+        "in_acc_proxy": 0.6934306621551514,
+        "out_acc_proxy": 0.19636416099285087,
+        "score_proxy": 0.654884997758011,
+        "gated_out_frac": 0.7809523940086365
+      }
+    ],
+    "object_only_in_accuracy": 0.7051094770431519,
+    "object_only_out_accuracy": 0.49810606241226196,
+    "in_accuracy": 0.6656934022903442,
+    "out_accuracy": 0.3333333432674408,
+    "fpr": 0.056934308260679245,
+    "fnr": 0.6212121248245239,
+    "assignment_score": 0.5723600649833679
+  },
+  {
+    "configuration": "B",
+    "tau": 0.784091055393219,
+    "selected_fpr_budget": 0.05,
+    "calibration_object_accuracy": 0.985401451587677,
+    "training_seconds": 265.6639859590068,
+    "proxy_candidates": [
+      {
+        "max_fpr": 0.0,
+        "tau": Infinity,
+        "in_acc_proxy": 0.985401451587677,
+        "out_acc_proxy": 0.5545693039894104,
+        "score_proxy": 0.8035737299919128,
+        "gated_out_frac": 0.0
+      },
+      {
+        "max_fpr": 0.05,
+        "tau": 0.784091055393219,
+        "in_acc_proxy": 0.9343065619468689,
+        "out_acc_proxy": 0.3682083763305652,
+        "score_proxy": 0.8270232114146429,
+        "gated_out_frac": 0.380952388048172
+      },
+      {
+        "max_fpr": 0.1,
+        "tau": 0.7280290126800537,
+        "in_acc_proxy": 0.8832116723060608,
+        "out_acc_proxy": 0.31163423548335345,
+        "score_proxy": 0.7985579781127194,
+        "gated_out_frac": 0.5047619342803955
+      },
+      {
+        "max_fpr": 0.15,
+        "tau": 0.6725850701332092,
+        "in_acc_proxy": 0.8613138794898987,
+        "out_acc_proxy": 0.29408097858740945,
+        "score_proxy": 0.7836814880549349,
+        "gated_out_frac": 0.5523809790611267
+      },
+      {
+        "max_fpr": 0.2,
+        "tau": 0.5533504486083984,
+        "in_acc_proxy": 0.8321167826652527,
+        "out_acc_proxy": 0.23878880354743615,
+        "score_proxy": 0.7766012612462783,
+        "gated_out_frac": 0.6952381134033203
+      },
+      {
+        "max_fpr": 0.3,
+        "tau": 0.5003986954689026,
+        "in_acc_proxy": 0.6934306621551514,
+        "out_acc_proxy": 0.19636416099285087,
+        "score_proxy": 0.654884997758011,
+        "gated_out_frac": 0.7809523940086365
+      }
+    ],
+    "object_only_in_accuracy": 0.7051094770431519,
+    "object_only_out_accuracy": 0.49810606241226196,
+    "in_accuracy": 0.6656934022903442,
+    "out_accuracy": 0.3333333432674408,
+    "fpr": 0.056934308260679245,
+    "fnr": 0.6212121248245239,
+    "assignment_score": 0.5723600649833679
+  },
+  {
+    "configuration": "C",
+    "tau": 0.5533504486083984,
+    "selected_fpr_budget": 0.2,
+    "calibration_object_accuracy": 0.6277372241020203,
+    "training_seconds": 424.00917291702353,
+    "proxy_candidates": [
+      {
+        "max_fpr": 0.0,
+        "tau": Infinity,
+        "in_acc_proxy": 0.6277372241020203,
+        "out_acc_proxy": 0.5436046123504639,
+        "score_proxy": 0.4502953791618347,
+        "gated_out_frac": 0.0
+      },
+      {
+        "max_fpr": 0.05,
+        "tau": 0.784091055393219,
+        "in_acc_proxy": 0.5985401272773743,
+        "out_acc_proxy": 0.3678867723775749,
+        "score_proxy": 0.4913854183263443,
+        "gated_out_frac": 0.380952388048172
+      },
+      {
+        "max_fpr": 0.1,
+        "tau": 0.7280290126800537,
+        "in_acc_proxy": 0.5766423344612122,
+        "out_acc_proxy": 0.3137645257965289,
+        "score_proxy": 0.49113652414260056,
+        "gated_out_frac": 0.5047619342803955
+      },
+      {
+        "max_fpr": 0.15,
+        "tau": 0.6725850701332092,
+        "in_acc_proxy": 0.5766423344612122,
+        "out_acc_proxy": 0.2952519180085247,
+        "score_proxy": 0.4985415672578023,
+        "gated_out_frac": 0.5523809790611267
+      },
+      {
+        "max_fpr": 0.2,
+        "tau": 0.5533504486083984,
+        "in_acc_proxy": 0.569343090057373,
+        "out_acc_proxy": 0.2371065766492393,
+        "score_proxy": 0.5145004593976773,
+        "gated_out_frac": 0.6952381134033203
+      },
+      {
+        "max_fpr": 0.3,
+        "tau": 0.5003986954689026,
+        "in_acc_proxy": 0.46715328097343445,
+        "out_acc_proxy": 0.19450226072882587,
+        "score_proxy": 0.42935237668190407,
+        "gated_out_frac": 0.7809523940086365
+      }
+    ],
+    "object_only_in_accuracy": 0.7051094770431519,
+    "object_only_out_accuracy": 0.49810606241226196,
+    "in_accuracy": 0.6000000238418579,
+    "out_accuracy": 0.22537878155708313,
+    "fpr": 0.18102189898490906,
+    "fnr": 0.36742424964904785,
+    "assignment_score": 0.5498485112190247
+  }
+]

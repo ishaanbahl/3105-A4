@@ -1,0 +1,14 @@
+{
+  "run_id": "20261206T010531_005263Z_5525b458",
+  "recorded_utc": "2026-12-06T01:05:31.005263+00:00",
+  "experiment": "README.md",
+  "imported": true,
+  "execution_time_known": false,
+  "content_sha256": "5c775c7f647a03b935f2ba32e3c6b59ee21c00646d454975f127907a7f59ae2a",
+  "source_file": "results/README.md",
+  "provenance": null,
+  "payload": {
+    "format": "md",
+    "raw_text": "# Results\n\nLocal experiment outputs (not submitted to Brightspace).\n\n## Folders\n- `object/` \u2014 object classifier experiments (`result.txt`: resize, augmentation, size, tricks, ensemble, bigger models)\n- `domain/` \u2014 domain classifier sweeps (`domain_*_latest.md` / `.csv` newest, `domain_*_YYYYMMDD_HHMMSS.csv` timestamped copies)\n- `combined/` \u2014 both classifiers together (`gate_strategies_*`, `auto_budget_*`)\n\n## Experiment tracking\n- `combined/experiment_ledger.csv` \u2014 searchable metrics across recorded runs.\n- `combined/history/` \u2014 timestamped JSON snapshots. New runs never overwrite old snapshots.\n- Snapshots retain raw results, all threshold candidates, settings, fingerprints,\n  split indices and cache timing when the originating experiment provides them.\n- Future full-evaluation, controlled-calibration and conservative-budget runs\n  also record their command, UTC capture time, code hashes, git revision and\n  working-tree status. \u201cLatest\u201d outputs remain convenient summaries.\n- Existing object/domain/combined reports are archived as historical imports.\n  Their original execution time or code revision is not invented when unknown.\n- Model weights and prediction caches stay local and gitignored; results and\n  history are ordinary project files that can be committed.\n\nTo archive existing reports or rebuild the ledger without training:\n\n```bash\npython experiments/combined/experiment_tracking.py --import-existing\n```\n\nFull details remain in each snapshot; blank ledger fields mean a historical\nexperiment did not report that metric. Cached reruns are separate runs, not\nadditional independent training evidence.\n\n## Assignment success (what actually matters)\nGraders do **not** score domain accuracy, FPR, or FNR.\n\nThey train with your `learn()` and score:\n\n`score = in_acc - 0.4 * |out_acc - 0.1|`\n\nTargets in plain language:\n- **in_acc** as high as possible (object recognition on in-domain)\n- **out_acc** close to **0.1** (random guessing with 10 classes)\n- No published numeric cutoff for \u201cA\u201d vs \u201cB\u201d; relative performance on their holdout sets\n\nDomain metrics here are only for tuning the gate before you combine with the object model.\n"
+  }
+}

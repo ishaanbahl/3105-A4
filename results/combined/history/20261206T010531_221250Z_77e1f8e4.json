@@ -1,0 +1,14 @@
+{
+  "run_id": "20261206T010531_221250Z_77e1f8e4",
+  "recorded_utc": "2026-12-06T01:05:31.221250+00:00",
+  "experiment": "domain/domain_general_latest.md",
+  "imported": true,
+  "execution_time_known": false,
+  "content_sha256": "5455ed24f8801cfafba3ec6e6d3e7bfd1fbbf0d96c47213280c418c8902d360a",
+  "source_file": "results/domain/domain_general_latest.md",
+  "provenance": null,
+  "payload": {
+    "format": "md",
+    "raw_text": "# Domain general improvement sweep\n\n- UTC: `20261205_214721`\n- Objective: maximize eval utility = TPR - 2.5*FPR (domain-only)\n- No handout-specific color rules; CNN + score/ensemble/resize only\n\n| size | mode | score | ens | acc | FPR | FNR | sep | util | budget |\n|---:|---|---|---:|---:|---:|---:|---:|---:|---:|\n| 64 | pad | proba | 3 | 0.678 | 0.041 | 0.686 | 0.324 | 0.212 | 0.05 |\n| 64 | pad | proba | 1 | 0.672 | 0.031 | 0.714 | 0.327 | 0.209 | 0.05 |\n| 64 | pad | proba | 1 | 0.672 | 0.031 | 0.714 | 0.327 | 0.209 | 0.05 |\n| 64 | pad | logit_margin | 1 | 0.672 | 0.031 | 0.714 | 2.330 | 0.209 | 0.05 |\n| 96 | pad | proba | 1 | 0.669 | 0.041 | 0.706 | 0.307 | 0.191 | 0.05 |\n| 64 | squish | proba | 1 | 0.641 | 0.025 | 0.792 | 0.257 | 0.146 | 0.05 |\n| 64 | crop | proba | 1 | 0.646 | 0.054 | 0.742 | 0.251 | 0.123 | 0.10 |\n| 96 | squish | proba | 1 | 0.645 | 0.109 | 0.674 | 0.229 | 0.052 | 0.10 |\n| 96 | crop | proba | 1 | 0.664 | 0.150 | 0.576 | 0.226 | 0.048 | 0.15 |\n| 64 | pad | energy | 1 | 0.565 | 0.000 | 1.000 | 0.208 | 0.000 | 0.00 |\n| 64 | pad | mahalanobis | 1 | 0.576 | 0.124 | 0.812 | 10.586 | -0.123 | 0.10 |\n\n**Best:** size=64, mode=pad, score=proba, ensemble_n=3 \u2192 util=0.212, FPR=0.041, FNR=0.686, sep=0.324\n\nCSV: `results/domain_general_20261205_214721.csv`\n"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "in_accuracy": 0.6000000238418579,
+  "out_accuracy": 0.22537878155708313,
+  "assignment_score": 0.5498485112190247,
+  "train_seconds": 534.0729084159975,
+  "total_seconds": 541.9218739159987,
+  "fpr": 0.18102189898490906,
+  "fnr": 0.36742424964904785,
+  "tau": 0.5533504486083984,
+  "selected_fpr_budget": 0.2,
+  "domain_candidate": "cnn_ensemble_proba",
+  "gating_disabled": false,
+  "object_models": 5
+}
