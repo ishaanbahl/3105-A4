@@ -322,6 +322,8 @@ def _train_one_net(
     optimizer_name: str,
     seed: int,
     augmentation_settings: dict[str, Any] | None = None,
+    out_images: torch.Tensor | None = None,
+    anti_weight: float = 0.0,
 ) -> nn.Module:
     # Trains one network (ARCHITECTURES[arch]) with Adam or SGD, cross-entropy and a cosine LR schedule.
     # Batches are augmented, then optionally mixed up (blended in pairs with a Beta(alpha, alpha) weight).
@@ -354,6 +356,10 @@ def _train_one_net(
                         + (1 - lam) * F.cross_entropy(logits, yb[perm], label_smoothing=label_smoothing))
             else:
                 loss = F.cross_entropy(net(xb), yb, label_smoothing=label_smoothing)
+            if out_images is not None and anti_weight > 0:
+                loss = loss + anti_weight * _anti_top_class_loss(
+                    net, out_images, len(xb), mean, std, augment, augmentation_settings
+                )
             optimizer.zero_grad()
             loss.backward()
             optimizer.step()
@@ -361,6 +367,21 @@ def _train_one_net(
 
     net.eval()
     return net
+
+
+def _anti_top_class_loss(
+    net: nn.Module, out_images: torch.Tensor, n: int, mean: torch.Tensor, std: torch.Tensor,
+    augment: tuple[str, ...], augmentation_settings: dict[str, Any] | None = None,
+) -> torch.Tensor:
+    # Mean -log(1 - p_top) over n random unlabelled out-domain images, where p_top is the
+    # probability of the net's current top class (the top class index is not differentiated).
+    idx = torch.randint(0, len(out_images), (n,), device=out_images.device)
+    xb = out_images[idx]
+    if augment:
+        xb = augment_batch(xb, augment, **(augmentation_settings or {}))
+    probs = F.softmax(net(normalize(xb, mean, std)), dim=1)
+    top = probs.detach().argmax(dim=1, keepdim=True)
+    return -torch.log1p(-probs.gather(1, top).clamp(max=1 - 1e-4)).mean()
 
 
 def train_object_classifier(
@@ -385,16 +406,19 @@ def train_object_classifier(
     optimizer: str = "adam",
     seed: int = RANDOM_SEED,
     augmentation_settings: dict[str, Any] | None = None,
+    out_images: torch.Tensor | None = None,
+    anti_weight: float = 0.0,
 ) -> ObjectClassifier:
     # Trains n_models networks (seeds seed, seed+1, ...) on images in [0, 1] of shape (N, 3, size, size).
     # Returns them bundled with the normalization stats, resize settings and the tta flag.
     device = get_device()
     mean, std = channel_stats(images)
     x_all, y_all = images.to(device), labels.to(device)
+    x_out = out_images.to(device) if out_images is not None else None
     nets = [
         _train_one_net(x_all, y_all, mean.to(device), std.to(device), len(class_names), epochs, batch_size,
                        lr, weight_decay, augment, crop_scale, label_smoothing, mixup_alpha, arch, width,
-                       optimizer, seed + i, augmentation_settings)
+                       optimizer, seed + i, augmentation_settings, x_out, anti_weight)
         for i in range(n_models)
     ]
     return ObjectClassifier(
@@ -1422,24 +1446,17 @@ def auto_select_fpr_budget(
     budgets: Sequence[float] = FPR_BUDGETS,
     seed: int = RANDOM_SEED,
 ) -> tuple[float, float, list[dict[str, float]]]:
-    # Pick max_fpr using a train-holdout proxy of the assignment score.
-    # In-domain: held-out gated accuracy. Out-domain: no labels, so
-    # out_hat = r*0.1 + (1-r)*mean(object confidence on ungated out images).
-    # This is a heuristic, NOT a calibrated estimate of out-domain correctness.
-    # Even calibrating confidence against held-out in-domain labels cannot
-    # guarantee correctness calibration after a domain shift.
+    # Picks max_fpr by a train-holdout proxy score: gated images take the least likely class, and
+    # out_hat = (1-r) * mean object confidence on ungated out images.
     rows: list[dict[str, float]] = []
     best_tau, best_budget, best_score = float("inf"), 0.0, float("-inf")
     n_classes = obj_probs_in_val.shape[1]
     chance = 1.0 / n_classes
     for budget in budgets:
         tau = calibrate_threshold(p_out_in_val, max_fpr=float(budget))
-        g = torch.Generator().manual_seed(seed)
         in_preds = obj_probs_in_val.argmax(dim=1).clone()
         gate_in = p_out_in_val >= tau
-        n_gate_in = int(gate_in.sum().item())
-        if n_gate_in > 0:
-            in_preds[gate_in] = torch.randint(0, n_classes, (n_gate_in,), generator=g)
+        in_preds[gate_in] = obj_probs_in_val[gate_in].argmin(dim=1)
         in_acc = (in_preds == in_labels_val).float().mean().item()
 
         gate_out = p_out_out_val >= tau
@@ -1449,7 +1466,8 @@ def auto_select_fpr_budget(
             conf = obj_probs_out_val[ungated].max(dim=1).values.mean().item()
         else:
             conf = chance
-        out_hat = r * chance + (1.0 - r) * conf
+        # Gated images get the least likely class, so they count as ~0 correct.
+        out_hat = (1.0 - r) * conf
         score = assignment_score(in_acc, out_hat)
         rows.append(
             {
@@ -1560,12 +1578,13 @@ OBJECT_SETTINGS: dict[str, Any] = dict(
     n_models=7,  # Same recipe for held-out calibration and final full-data fits.
     tta=True,
     tta_crop_scale=None,
+    anti_weight=0.3,  # weight of the push-away-from-top-class loss on out-domain train images
 )
 
 
 @dataclass
 class A4Model:
-    # The full system: an object classifier plus a domain gate that sends out-of-domain images to a random guess.
+    # The full system: an object classifier plus a domain gate that sends out-of-domain images to the least likely class.
     obj: ObjectClassifier
     dom: DomainClassifier
 
@@ -1660,11 +1679,16 @@ def learn(path_to_in_domain: str, path_to_out_domain: str) -> A4Model:
         path_to_in_domain, OBJECT_SETTINGS["size"], OBJECT_SETTINGS["resize_mode"]
     )
     out_images = load_unlabelled_folder(path_to_out_domain, IMAGE_SIZE, "pad")
+    out_obj_images = load_unlabelled_folder(
+        path_to_out_domain, OBJECT_SETTINGS["size"], OBJECT_SETTINGS["resize_mode"]
+    )
     split = calibration_split(labels, len(out_images))
     in_train_idx, in_val_idx, _, out_val_idx = split
     if not len(in_val_idx) or not len(out_val_idx):
         # Too little data for honest calibration: keep all labelled data and no gate.
-        obj = train_object_classifier(images, labels, class_names, seed=RANDOM_SEED, **OBJECT_SETTINGS)
+        obj = train_object_classifier(
+            images, labels, class_names, seed=RANDOM_SEED, out_images=out_obj_images, **OBJECT_SETTINGS
+        )
         dom = DomainClassifier(
             mean=torch.zeros(1, 3, 1, 1), std=torch.ones(1, 3, 1, 1),
             size=IMAGE_SIZE, resize_mode="pad", threshold=float("inf"),
@@ -1678,6 +1702,7 @@ def learn(path_to_in_domain: str, path_to_out_domain: str) -> A4Model:
         labels[in_train_idx],
         class_names,
         seed=RANDOM_SEED,
+        out_images=out_obj_images,
         **OBJECT_SETTINGS,
     )
     in_domain_images, _, _ = load_labelled_folder(path_to_in_domain, IMAGE_SIZE, "pad")
@@ -1698,14 +1723,16 @@ def learn(path_to_in_domain: str, path_to_out_domain: str) -> A4Model:
     )
     # Deployed object uses the full in-domain training set (τ already fixed).
     del obj_cal  # release temporary ensemble before training the deployed one
-    obj = train_object_classifier(images, labels, class_names, seed=RANDOM_SEED, **OBJECT_SETTINGS)
+    obj = train_object_classifier(
+        images, labels, class_names, seed=RANDOM_SEED, out_images=out_obj_images, **OBJECT_SETTINGS
+    )
     return A4Model(obj, dom)
 
 
 @torch.no_grad()
 def predict_labels(model: A4Model, data_dir: str | Path) -> tuple[torch.Tensor, torch.Tensor]:
     # Predicts a class index for every image under data_dir/<class_name>/; returns (predictions, true labels).
-    # Images the domain gate flags as out-of-domain get a uniformly random class (fixed seed).
+    # Images the domain gate flags as out-of-domain get the object classifier's least likely class.
     obj_images, eval_labels, eval_names = load_labelled_folder(data_dir, model.obj.size, model.obj.resize_mode)
     dom_images, _, _ = load_labelled_folder(data_dir, model.dom.size, model.dom.resize_mode)
 
@@ -1713,15 +1740,13 @@ def predict_labels(model: A4Model, data_dir: str | Path) -> tuple[torch.Tensor, 
     folder_to_train = torch.tensor([name_to_idx.get(name, -1) for name in eval_names], dtype=torch.long)
     true_labels = folder_to_train[eval_labels]
 
-    preds = predict_proba(model.obj, obj_images).argmax(dim=1)
+    probs = predict_proba(model.obj, obj_images)
+    preds = probs.argmax(dim=1)
     gated = (
         torch.zeros(len(dom_images), dtype=torch.bool) if model.dom.gating_disabled
         else predict_domain_score(model.dom, dom_images) >= model.dom.threshold
     )
-    n_gated = int(gated.sum().item())
-    if n_gated > 0:
-        g = torch.Generator().manual_seed(RANDOM_SEED)
-        preds[gated] = torch.randint(0, len(model.obj.class_names), (n_gated,), generator=g)
+    preds[gated] = probs[gated].argmin(dim=1)
     return preds, true_labels
 
 

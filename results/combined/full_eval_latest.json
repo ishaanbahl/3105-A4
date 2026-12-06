@@ -1,14 +1,32 @@
 {
-  "in_accuracy": 0.6000000238418579,
-  "out_accuracy": 0.22537878155708313,
-  "assignment_score": 0.5498485112190247,
-  "train_seconds": 534.0729084159975,
-  "total_seconds": 541.9218739159987,
-  "fpr": 0.18102189898490906,
-  "fnr": 0.36742424964904785,
-  "tau": 0.5533504486083984,
-  "selected_fpr_budget": 0.2,
+  "in_accuracy": 0.6817518472671509,
+  "out_accuracy": 0.2765151560306549,
+  "assignment_score": 0.6111457848548889,
+  "train_seconds": 970.0409413749585,
+  "total_seconds": 981.4527029589517,
+  "fpr": 0.042335767298936844,
+  "fnr": 0.6723484992980957,
+  "tau": 0.817628026008606,
+  "selected_fpr_budget": 0.03,
   "domain_candidate": "cnn_ensemble_proba",
   "gating_disabled": false,
-  "object_models": 5
+  "object_models": 7,
+  "settings": {
+    "size": 64,
+    "resize_mode": "squish",
+    "epochs": 40,
+    "augment": [
+      "flip",
+      "color"
+    ],
+    "augmentation_settings": {
+      "color_jitter": 0.15
+    },
+    "label_smoothing": 0.1,
+    "n_models": 7,
+    "tta": true,
+    "tta_crop_scale": null,
+    "anti_weight": 0.3
+  },
+  "seed": 42
 }

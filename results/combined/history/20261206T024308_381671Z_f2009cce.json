@@ -1,0 +1,47 @@
+{
+  "run_id": "20261206T024308_381671Z_f2009cce",
+  "recorded_utc": "2026-12-06T02:43:08.381671+00:00",
+  "experiment": "full_eval",
+  "imported": false,
+  "execution_time_known": true,
+  "content_sha256": "fea5627db39bb550f80842e725ba7994237f72f5793e6edb761e239a347bb276",
+  "source_file": "results/combined/full_eval_latest.json",
+  "provenance": {
+    "git_commit": "fd848004494f28ad85438bbf49c532ccc4feead0",
+    "git_status": "M A4codes.py",
+    "a4codes_sha256": "b9e950bf8f59b427eee6106eb7b8e929a330696554b156762467ca38f2b3a387",
+    "runner_sha256": "f3f76e7f53e8b57a771ab0935aac8accd0e5ea1300f9440d55545ddedfb3bf4a",
+    "command": [
+      "experiments/combined/run_eval.py"
+    ],
+    "python": "3.12.6"
+  },
+  "payload": {
+    "in_accuracy": 0.6861313581466675,
+    "out_accuracy": 0.282196968793869,
+    "assignment_score": 0.6132525706291199,
+    "train_seconds": 728.25165870809,
+    "total_seconds": 737.2593898751074,
+    "fpr": 0.042335767298936844,
+    "fnr": 0.6723484992980957,
+    "tau": 0.817628026008606,
+    "selected_fpr_budget": 0.03,
+    "domain_candidate": "cnn_ensemble_proba",
+    "gating_disabled": false,
+    "object_models": 5,
+    "settings": {
+      "size": 64,
+      "resize_mode": "squish",
+      "epochs": 40,
+      "augment": [
+        "flip"
+      ],
+      "label_smoothing": 0.1,
+      "n_models": 5,
+      "tta": true,
+      "tta_crop_scale": null,
+      "anti_weight": 0.3
+    },
+    "seed": 42
+  }
+}
