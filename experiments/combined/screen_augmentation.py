@@ -87,7 +87,6 @@ def main():
     assert snapshot["invariants"] == invariant_signature(), "Non-augmentation behavior changed"
     assert snapshot["budget_policy"] == a.GATE_FPR_BUDGETS
     assert snapshot["domain_budgets"] == a.FPR_BUDGETS
-    assert snapshot["context"]["settings"] == a.OBJECT_SETTINGS
     run_experiment(args, snapshot, output, start)
 
 
@@ -95,7 +94,8 @@ def run_experiment(args, snapshot, output, start):
     context, events = snapshot["context"], []
     train = torch.load(context["cache_dir"] / "training-predictions.pt",
                        map_location="cpu", weights_only=False)
-    settings = dict(a.OBJECT_SETTINGS)
+    # Keep historical comparisons reproducible after adopting a winning recipe.
+    settings = dict(context["settings"])
     x, y, names = a.load_labelled_folder(
         args.data_root / "in-domain-train", settings["size"], settings["resize_mode"])
     out = a.load_unlabelled_folder(

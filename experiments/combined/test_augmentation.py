@@ -65,6 +65,40 @@ class AugmentationTests(unittest.TestCase):
                                       ["first", "second"], augmentation_settings=settings)
         self.assertEqual(fit.call_args.args[-1], settings)
 
+    def test_learn_forwards_strengths_after_shared_split(self):
+        x, y = torch.rand(20, 3, 8, 8), torch.tensor([0] * 10 + [1] * 10)
+        settings = {"rotation_degrees": 10.}
+        with patch.dict(a.OBJECT_SETTINGS, {"augment": ("flip", "rotation"),
+                                          "augmentation_settings": settings}), \
+             patch.object(a, "load_labelled_folder", return_value=(x, y, ["a", "b"])), \
+             patch.object(a, "load_unlabelled_folder", return_value=x[:10]), \
+             patch.object(a, "train_object_classifier", side_effect=["temporary", "full"]) as fit, \
+             patch.object(a, "train_domain_adaptive", return_value="domain"), \
+             patch.object(a, "refine_domain_gate", return_value="calibrated"):
+            a.learn("in", "out")
+        self.assertEqual(len(fit.call_args_list[0].args[0]), 16)
+        self.assertEqual(len(fit.call_args_list[1].args[0]), 20)
+        self.assertTrue(all(call.kwargs["augmentation_settings"] == settings
+                            for call in fit.call_args_list))
+
+    def test_compute_accuracy_never_calls_training_augmentation(self):
+        images, labels = torch.rand(2, 3, 8, 8), torch.tensor([0, 1])
+        obj = a.ObjectClassifier([], torch.zeros(1, 3, 1, 1), torch.ones(1, 3, 1, 1),
+                                 8, "squish", ["a", "b"])
+        dom = a.DomainClassifier(obj.mean, obj.std, 8, "pad", float("inf"), gating_disabled=True)
+        with patch.object(a, "load_labelled_folder", return_value=(images, labels, ["a", "b"])), \
+             patch.object(a, "predict_proba", return_value=torch.eye(2)), \
+             patch.object(a, "augment_batch", side_effect=AssertionError("training-only operation")):
+            self.assertEqual(a.compute_accuracy("eval", a.A4Model(obj, dom)), 1.)
+
+    def test_invalid_strengths_rejected(self):
+        images = torch.rand(2, 3, 8, 8)
+        for ops, kwargs in [(("rotation",), {"rotation_degrees": float("nan")}),
+                            (("translation",), {"translation_fraction": (.1, 1.1)}),
+                            (("color",), {"color_jitter": -1})]:
+            with self.assertRaises(ValueError):
+                a.augment_batch(images, ops, **kwargs)
+
     def test_promotions_ignore_evaluation_metrics(self):
         rows = {"A": {"validation_accuracy": .6, "assignment_score": .1},
                 "B": {"validation_accuracy": .61, "assignment_score": .99},

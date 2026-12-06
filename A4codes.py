@@ -1549,14 +1549,15 @@ def domain_accuracy(
 # Assignment entry points
 # ---------------------------------------------------------------------------
 
-# Final object classifier settings (see results/object/result.txt, Experiment 6).
+# Adopted augmentation experiment B-7 (results/combined/augmentation_summary.md).
 OBJECT_SETTINGS: dict[str, Any] = dict(
     size=IMAGE_SIZE,
     resize_mode="squish",
     epochs=40,
-    augment=("flip",),
+    augment=("flip", "color"),
+    augmentation_settings={"color_jitter": 0.15},
     label_smoothing=0.1,
-    n_models=5,  # 5-seed committee; flip TTA only (center-crop TTA hurt in-eval)
+    n_models=7,  # Same recipe for held-out calibration and final full-data fits.
     tta=True,
     tta_crop_scale=None,
 )

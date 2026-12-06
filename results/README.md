@@ -30,22 +30,32 @@ Full details remain in each snapshot; blank ledger fields mean a historical
 experiment did not report that metric. Cached reruns are separate runs, not
 additional independent training evidence.
 
+## Current adopted recipe
+`learn()` uses seven standard CNNs with flip + color jitter strength 0.15,
+including the temporary calibration ensemble. Flip-only TTA and conservative
+dynamic calibration D are unchanged. The controlled B-7 experiment scored
+**0.590138**; this is not a new uncached full-training measurement after adoption.
+
 ## Latest controlled object comparisons
+- `combined/augmentation_summary.md` — matched three-seed augmentation screening
+  and training-only promotion to seven: gentle color **0.590138**, flip baseline
+  **0.587495**, rotation **0.578089**. B-7 adopted after review;
+  opt-in rotation/translation support added, 33 tests passed and exact cache replay.
 - `combined/augmented_seven_summary.md` — adding diversity to seven standard
   CNNs: A/B/C/D scores **0.587495 / 0.579438 / 0.577276 / 0.578034**.
   Baseline seven still wins; cache-only test, no retraining or submission changes.
 - `combined/homogeneous_ten_summary.md` — five/seven/ten baseline CNNs:
   scores **0.582303 / 0.587495 / 0.583707**. Ten did not improve on seven;
-  incremental test took 3.19 minutes. Production remains at five.
+  incremental test took 3.19 minutes. Production remained at five during that trial.
 - `combined/homogeneous_seven_summary.md` — seven baseline CNNs versus five:
   score **0.587495 versus 0.582303**, measured in a two-minute cached trial.
-  Production remains at five; cached replay matched exactly.
+  Production remained at five during that trial; cached replay matched exactly.
 - `combined/heterogeneous_objects_summary.md` — fixed five-member homogeneous,
   training-diverse, architecture-diverse and mixed ensembles.
 - The existing homogeneous ensemble won: score **0.582303**, versus
   **0.567057 / 0.572194 / 0.562086** for the three alternatives.
 - Raw individual, pairwise, contribution, calibration and timing data are in
-  `combined/heterogeneous_objects*`. The production ensemble remains unchanged.
+  `combined/heterogeneous_objects*`. Those earlier trials did not change production.
 
 ## Assignment success (what actually matters)
 Graders do **not** score domain accuracy, FPR, or FNR.

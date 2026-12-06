@@ -63,6 +63,12 @@ class CalibrationTests(unittest.TestCase):
             model = a.learn("in", "out")
         self.assertTrue(torch.equal(train.call_args_list[0].args[0], x[split[0]]))
         self.assertTrue(torch.equal(train.call_args_list[1].args[0], x))
+        for call in train.call_args_list:
+            self.assertEqual(call.kwargs["n_models"], 7)
+            self.assertEqual(call.kwargs["augment"], ("flip", "color"))
+            self.assertEqual(call.kwargs["augmentation_settings"], {"color_jitter": .15})
+            self.assertTrue(call.kwargs["tta"])
+            self.assertIsNone(call.kwargs["tta_crop_scale"])
         for actual, expected in zip(domain.call_args.kwargs["split_indices"], split):
             self.assertTrue(torch.equal(actual, expected))
         self.assertTrue(torch.equal(refine.call_args.kwargs["in_val_idx"], split[1]))
@@ -84,11 +90,14 @@ class CalibrationTests(unittest.TestCase):
         x = torch.zeros(2, 3, 4, 4)
         with patch.object(a, "load_labelled_folder", return_value=(x, torch.tensor([0, 1]), ["a", "b"])), \
              patch.object(a, "load_unlabelled_folder", return_value=x[:1]), \
-             patch.object(a, "train_object_classifier", return_value="object"), \
+             patch.object(a, "train_object_classifier", return_value="object") as train, \
              patch.object(a, "train_domain_adaptive", side_effect=AssertionError("no valid holdout")):
             result = a.learn("in", "out")
         self.assertTrue(result.dom.gating_disabled)
         self.assertEqual(result.dom.threshold, float("inf"))
+        self.assertEqual(train.call_args.kwargs["n_models"], 7)
+        self.assertEqual(train.call_args.kwargs["augment"], ("flip", "color"))
+        self.assertEqual(train.call_args.kwargs["augmentation_settings"], {"color_jitter": .15})
 
     def test_refinement_uses_d_but_keeps_threshold_dynamic(self):
         labels = torch.tensor([0] * 10 + [1] * 10)
