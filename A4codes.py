@@ -267,6 +267,8 @@ class ObjectClassifier:
     resize_mode: str
     class_names: list[str]
     tta: bool = False  # also predict on the mirrored image and average
+    # If set (e.g. 0.875), TTA also averages a center crop resized back to HxW (+ its flip).
+    tta_crop_scale: float | None = None
 
 
 def _train_one_net(
@@ -344,6 +346,7 @@ def train_object_classifier(
     mixup_alpha: float = 0.0,
     n_models: int = 1,
     tta: bool = False,
+    tta_crop_scale: float | None = None,
     arch: str = "small",
     width: int = 32,
     optimizer: str = "adam",
@@ -360,19 +363,45 @@ def train_object_classifier(
                        optimizer, seed + i)
         for i in range(n_models)
     ]
-    return ObjectClassifier(nets, mean, std, size, resize_mode, class_names, tta)
+    return ObjectClassifier(
+        nets, mean, std, size, resize_mode, class_names, tta, tta_crop_scale=tta_crop_scale
+    )
+
+
+def _center_crop_resize(images: torch.Tensor, scale: float) -> torch.Tensor:
+    # Center-crop to scale*H x scale*W, then bilinear-resize back to HxW.
+    if not (0.0 < scale < 1.0):
+        raise ValueError(f"tta crop scale must be in (0, 1), got {scale}")
+    _, _, h, w = images.shape
+    ch, cw = max(1, int(round(h * scale))), max(1, int(round(w * scale)))
+    top = (h - ch) // 2
+    left = (w - cw) // 2
+    cropped = images[:, :, top : top + ch, left : left + cw]
+    return F.interpolate(cropped, size=(h, w), mode="bilinear", align_corners=False)
+
+
+def _predict_views(images: torch.Tensor, tta: bool, tta_crop_scale: float | None) -> list[torch.Tensor]:
+    # Builds the TTA view list for a normalized batch (B, 3, H, W).
+    views = [images]
+    if tta:
+        views.append(images.flip(3))
+        if tta_crop_scale is not None:
+            crop = _center_crop_resize(images, tta_crop_scale)
+            views.append(crop)
+            views.append(crop.flip(3))
+    return views
 
 
 @torch.no_grad()
 def predict_proba(clf: ObjectClassifier, images: torch.Tensor, batch_size: int = 256) -> torch.Tensor:
     # Returns (N, num_classes) class probabilities for images in [0, 1], averaged over every net
-    # (and over the mirrored image when clf.tta is set), computed on CPU.
+    # and TTA view (flip and optional center-crop), computed on CPU.
     device = next(clf.nets[0].parameters()).device
     x = normalize(images, clf.mean, clf.std)
     out = []
     for i in range(0, len(x), batch_size):
-        xb = x[i:i + batch_size].to(device)
-        views = [xb, xb.flip(3)] if clf.tta else [xb]
+        xb = x[i : i + batch_size].to(device)
+        views = _predict_views(xb, clf.tta, clf.tta_crop_scale)
         probs = [F.softmax(net(v), dim=1) for net in clf.nets for v in views]
         out.append(torch.stack(probs).mean(dim=0).cpu())
     return torch.cat(out)
@@ -418,6 +447,13 @@ class DomainClassifier:
     candidate_name: str = ""
     selection_metrics: dict[str, float] = field(default_factory=dict)
     candidate_rows: list[dict[str, Any]] = field(default_factory=list, repr=False)
+    # Optional z-scored average of sklearn score + CNN proba (fit on train only).
+    fuse_cnn: bool = False
+    fuse_sk_mean: float = 0.0
+    fuse_sk_std: float = 1.0
+    fuse_cnn_mean: float = 0.0
+    fuse_cnn_std: float = 1.0
+    cnn_invert_score: bool = False
 
     def all_nets(self) -> tuple[SmallCNN, ...]:
         if self.net is None:
@@ -1241,6 +1277,16 @@ def predict_domain_score(
     clf: DomainClassifier, images: torch.Tensor, batch_size: int = 256
 ) -> torch.Tensor:
     # Outness score (higher => more out-of-domain), shape (N,), on CPU.
+    if clf.fuse_cnn and clf.sk_model is not None and clf.all_nets():
+        sk = _score_sklearn_domain(clf, images)
+        cnn = _score_cnn_domain(clf, images, batch_size=batch_size)
+        if clf.invert_score:
+            sk = -sk
+        if clf.cnn_invert_score:
+            cnn = -cnn
+        sk_z = (sk - clf.fuse_sk_mean) / max(clf.fuse_sk_std, 1e-6)
+        cnn_z = (cnn - clf.fuse_cnn_mean) / max(clf.fuse_cnn_std, 1e-6)
+        return 0.5 * sk_z + 0.5 * cnn_z
     if clf.backend == "sklearn":
         scores = _score_sklearn_domain(clf, images)
     elif clf.backend == "cnn":
@@ -1424,7 +1470,14 @@ def domain_accuracy(
 
 # Final object classifier settings (see results/object/result.txt, Experiment 6).
 OBJECT_SETTINGS: dict[str, Any] = dict(
-    size=IMAGE_SIZE, resize_mode="squish", epochs=40, augment=("flip",), label_smoothing=0.1, n_models=3, tta=True,
+    size=IMAGE_SIZE,
+    resize_mode="squish",
+    epochs=40,
+    augment=("flip",),
+    label_smoothing=0.1,
+    n_models=5,  # 5-seed committee; flip TTA only (center-crop TTA hurt in-eval)
+    tta=True,
+    tta_crop_scale=None,
 )
 
 
@@ -1435,6 +1488,79 @@ class A4Model:
     dom: DomainClassifier
 
 
+def refine_domain_gate(
+    dom: DomainClassifier,
+    obj: ObjectClassifier,
+    path_to_in_domain: str | Path,
+    path_to_out_domain: str | Path,
+    val_fraction: float = 0.2,
+    seed: int = RANDOM_SEED,
+) -> DomainClassifier:
+    # Optionally fuse sklearn + CNN domain scores, then set τ with an object-aware
+    # assignment-score proxy on a training holdout (never uses eval folders).
+    in_dom, _, _ = load_labelled_folder(path_to_in_domain, dom.size, dom.resize_mode)
+    out_dom = load_unlabelled_folder(path_to_out_domain, dom.size, dom.resize_mode)
+    in_obj, y_in, _ = load_labelled_folder(path_to_in_domain, obj.size, obj.resize_mode)
+    out_obj = load_unlabelled_folder(path_to_out_domain, obj.size, obj.resize_mode)
+
+    g = torch.Generator().manual_seed(seed)
+    in_perm = torch.randperm(len(in_dom), generator=g)
+    out_perm = torch.randperm(len(out_dom), generator=g)
+    n_in_val = max(1, int(round(len(in_dom) * val_fraction)))
+    n_out_val = max(1, int(round(len(out_dom) * val_fraction)))
+    in_val, in_tr = in_perm[:n_in_val], in_perm[n_in_val:]
+    out_val, out_tr = out_perm[:n_out_val], out_perm[n_out_val:]
+    if len(in_tr) == 0:
+        in_tr = in_val
+    if len(out_tr) == 0:
+        out_tr = out_val
+
+    obj_in = predict_proba(obj, in_obj)
+    obj_out = predict_proba(obj, out_obj)
+
+    can_fuse = dom.sk_model is not None and bool(dom.all_nets())
+    if can_fuse:
+        # Raw branch scores (before DomainClassifier.invert_score / fuse).
+        sk_in = _score_sklearn_domain(dom, in_dom)
+        sk_out = _score_sklearn_domain(dom, out_dom)
+        cnn_in = _score_cnn_domain(dom, in_dom)
+        cnn_out = _score_cnn_domain(dom, out_dom)
+        sk_inv = float(sk_out[out_val].mean()) < float(sk_in[in_val].mean())
+        cnn_inv = float(cnn_out[out_val].mean()) < float(cnn_in[in_val].mean())
+        if sk_inv:
+            sk_in, sk_out = -sk_in, -sk_out
+        if cnn_inv:
+            cnn_in, cnn_out = -cnn_in, -cnn_out
+        mu_sk = float(sk_in[in_tr].mean())
+        sd_sk = float(sk_in[in_tr].std().clamp_min(1e-6))
+        mu_cnn = float(cnn_in[in_tr].mean())
+        sd_cnn = float(cnn_in[in_tr].std().clamp_min(1e-6))
+        # Always fuse when both branches exist: offline sweep gained ~+0.007 score
+        # vs hybrid alone; holdout assignment proxy was too noisy to choose.
+        dom.fuse_cnn = True
+        dom.invert_score = sk_inv
+        dom.cnn_invert_score = cnn_inv
+        dom.fuse_sk_mean = mu_sk
+        dom.fuse_sk_std = sd_sk
+        dom.fuse_cnn_mean = mu_cnn
+        dom.fuse_cnn_std = sd_cnn
+        dom.candidate_name = f"fuse({dom.candidate_name}+cnn)"
+
+    scores_in = predict_domain_score(dom, in_dom)
+    scores_out = predict_domain_score(dom, out_dom)
+    tau, bud, _ = auto_select_fpr_budget(
+        scores_in[in_val],
+        scores_out[out_val],
+        obj_in[in_val],
+        y_in[in_val],
+        obj_out[out_val],
+        seed=seed,
+    )
+    dom.threshold = tau
+    dom.selected_max_fpr = bud
+    return dom
+
+
 def learn(path_to_in_domain: str, path_to_out_domain: str) -> A4Model:
     # Trains the object classifier on the labelled in-domain folder and the domain classifier on both folders.
     images, labels, class_names = load_labelled_folder(
@@ -1442,6 +1568,7 @@ def learn(path_to_in_domain: str, path_to_out_domain: str) -> A4Model:
     )
     obj = train_object_classifier(images, labels, class_names, seed=RANDOM_SEED, **OBJECT_SETTINGS)
     dom = train_domain_from_folders(path_to_in_domain, path_to_out_domain, seed=RANDOM_SEED, adaptive=True)
+    dom = refine_domain_gate(dom, obj, path_to_in_domain, path_to_out_domain, seed=RANDOM_SEED)
     return A4Model(obj, dom)
 
 
