@@ -1,0 +1,112 @@
+[
+  {
+    "configuration": "A",
+    "n_models": 7,
+    "heldout_in_accuracy": 0.6715328693389893,
+    "heldout_out_mean_max_probability": 0.36650776863098145,
+    "tau": 0.8176280856132507,
+    "selected_fpr_budget": 0.03,
+    "proxy_candidates": [
+      {
+        "max_fpr": 0.0,
+        "tau": Infinity,
+        "in_acc_proxy": 0.6715328693389893,
+        "out_acc_proxy": 0.36650776863098145,
+        "score_proxy": 0.5649297618865967,
+        "gated_out_frac": 0.0
+      },
+      {
+        "max_fpr": 0.01,
+        "tau": 0.908364474773407,
+        "in_acc_proxy": 0.6569343209266663,
+        "out_acc_proxy": 0.2891378327759835,
+        "score_proxy": 0.5812791878162729,
+        "gated_out_frac": 0.21904762089252472
+      },
+      {
+        "max_fpr": 0.02,
+        "tau": 0.8860437870025635,
+        "in_acc_proxy": 0.6496350169181824,
+        "out_acc_proxy": 0.27201467762020126,
+        "score_proxy": 0.5808291458701018,
+        "gated_out_frac": 0.27619048953056335
+      },
+      {
+        "max_fpr": 0.03,
+        "tau": 0.8176280856132507,
+        "in_acc_proxy": 0.6496350169181824,
+        "out_acc_proxy": 0.2543620498639454,
+        "score_proxy": 0.5878901969726043,
+        "gated_out_frac": 0.32380953431129456
+      },
+      {
+        "max_fpr": 0.05,
+        "tau": 0.7840911149978638,
+        "in_acc_proxy": 0.6350364685058594,
+        "out_acc_proxy": 0.23413719749009587,
+        "score_proxy": 0.581381589509821,
+        "gated_out_frac": 0.380952388048172
+      }
+    ],
+    "bn_recalibration_seconds": 0.0,
+    "heldout_prediction_seconds": 1.4596170830045594,
+    "threshold_selection_seconds": 0.0012123749911552295,
+    "training_seconds": 0.0,
+    "new_cnn_fits": 0
+  },
+  {
+    "configuration": "B",
+    "n_models": 7,
+    "heldout_in_accuracy": 0.6861313581466675,
+    "heldout_out_mean_max_probability": 0.3683684468269348,
+    "tau": 0.8176280856132507,
+    "selected_fpr_budget": 0.03,
+    "proxy_candidates": [
+      {
+        "max_fpr": 0.0,
+        "tau": Infinity,
+        "in_acc_proxy": 0.6861313581466675,
+        "out_acc_proxy": 0.3683684468269348,
+        "score_proxy": 0.5787839794158935,
+        "gated_out_frac": 0.0
+      },
+      {
+        "max_fpr": 0.01,
+        "tau": 0.908364474773407,
+        "in_acc_proxy": 0.6715328693389893,
+        "out_acc_proxy": 0.2887777577117663,
+        "score_proxy": 0.5960217662542827,
+        "gated_out_frac": 0.21904762089252472
+      },
+      {
+        "max_fpr": 0.02,
+        "tau": 0.8860437870025635,
+        "in_acc_proxy": 0.6642335653305054,
+        "out_acc_proxy": 0.27181827180433693,
+        "score_proxy": 0.5955062566087705,
+        "gated_out_frac": 0.27619048953056335
+      },
+      {
+        "max_fpr": 0.03,
+        "tau": 0.8176280856132507,
+        "in_acc_proxy": 0.6642335653305054,
+        "out_acc_proxy": 0.2529560617488542,
+        "score_proxy": 0.6030511406309637,
+        "gated_out_frac": 0.32380953431129456
+      },
+      {
+        "max_fpr": 0.05,
+        "tau": 0.7840911149978638,
+        "in_acc_proxy": 0.6496350169181824,
+        "out_acc_proxy": 0.23207503575022415,
+        "score_proxy": 0.5968050026180927,
+        "gated_out_frac": 0.380952388048172
+      }
+    ],
+    "bn_recalibration_seconds": 18.030321958009154,
+    "heldout_prediction_seconds": 1.4031771250010934,
+    "threshold_selection_seconds": 0.0007620000105816871,
+    "training_seconds": 0.0,
+    "new_cnn_fits": 0
+  }
+]

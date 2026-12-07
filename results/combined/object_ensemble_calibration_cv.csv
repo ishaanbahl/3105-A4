@@ -1,0 +1,4 @@
+method,n,correct,accuracy,nll,positive_folds,wins,losses,net_correct_gain,one_sided_exact_p
+baseline,137,93,0.6788321167883211,1.0171889162457926,0,0,0,0,1.0
+shared_temperature,137,94,0.6861313868613139,0.9268617801268441,1,1,0,1,0.5
+shrunk_weights,137,93,0.6788321167883211,1.0172849894425655,0,0,0,0,1.0

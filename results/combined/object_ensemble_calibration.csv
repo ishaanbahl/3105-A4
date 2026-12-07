@@ -1,0 +1,2 @@
+configuration,training_selected,tau,selected_fpr_budget,training_seconds,new_cnn_training_seconds,object_only_in_accuracy,inference_in_nll,in_mean_max_probability,in_accuracy,object_only_out_accuracy,inference_out_nll,out_mean_max_probability,out_accuracy,assignment_score,fpr,fnr
+baseline,True,0.8023389577865601,0.05,881.2359340420371,0.0,0.7284671664237976,1.0101043302369648,0.5250697731971741,0.6832116842269897,0.46590909361839294,1.6899337980917588,0.3398869037628174,0.23863635957241058,0.6277571403980255,0.07007299363613129,0.5549242496490479

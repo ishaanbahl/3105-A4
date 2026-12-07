@@ -68,7 +68,7 @@ class FrequencyFeatureTests(unittest.TestCase):
     def test_opt_in_only_and_submission_unchanged(self):
         self.assertEqual(a.OBJECT_SETTINGS["n_models"], 7)
         self.assertEqual(a.OBJECT_SETTINGS["augmentation_settings"], {"color_jitter": .15})
-        self.assertEqual(a.DOMAIN_SETTINGS, {"size": 64, "resize_mode": "pad"})
+        self.assertEqual(a.DOMAIN_SETTINGS, {"size": 64, "resize_mode": "pad", "pool_size": 2})
         self.assertEqual(a.GATE_FPR_BUDGETS, (0., .01, .02, .03, .05))
 
     def test_backbone_reuse_skips_cnn_fitting_and_keeps_train_only_statistics(self):

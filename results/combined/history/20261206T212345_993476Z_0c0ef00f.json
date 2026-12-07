@@ -1,0 +1,1647 @@
+{
+  "run_id": "20261206T212345_993476Z_0c0ef00f",
+  "recorded_utc": "2026-12-06T21:23:45.993476+00:00",
+  "experiment": "object_error_audit",
+  "imported": false,
+  "execution_time_known": true,
+  "content_sha256": "b7d7ea1d550bac3e56c74c01f3579b4387f8f9e715142f57ddc3066adcbc8a29",
+  "source_file": "results/combined/object_error_audit.json",
+  "provenance": {
+    "git_commit": "62875e535d26b9e57a0fef70396210328f2e08a5",
+    "git_status": "M A4codes.py\n M README.md\n M experiments/combined/test_frequency_features.py\n M requirements.txt\n M results/README.md\n M results/combined/experiment_ledger.csv\n?? experiments/combined/audit_domain_errors.py\n?? experiments/combined/audit_object_errors.py\n?? experiments/combined/audit_score_bottleneck.py\n?? experiments/combined/bn_recalibration.py\n?? experiments/combined/domain_checkpoints.py\n?? experiments/combined/domain_low_fpr_pooling.py\n?? experiments/combined/spatial_pooling.py\n?? experiments/combined/summarize_bn_recalibration.py\n?? experiments/combined/summarize_spatial_pooling.py\n?? experiments/combined/summarize_spatial_pooling_followup.py\n?? experiments/combined/test_bn_recalibration.py\n?? experiments/combined/test_domain_checkpoints.py\n?? experiments/combined/test_domain_error_audit.py\n?? experiments/combined/test_domain_low_fpr_pooling.py\n?? experiments/combined/test_domain_pooling_adoption.py\n?? experiments/combined/test_score_bottleneck.py\n?? experiments/combined/test_spatial_pooling.py\n?? experiments/combined/test_spatial_pooling_adoption.py\n?? experiments/combined/test_submission_compatibility.py\n?? experiments/combined/verify_domain_pooling_adoption.py\n?? experiments/combined/verify_spatial_pooling_adoption.py\n?? results/combined/bn_recalibration.csv\n?? results/combined/bn_recalibration.json\n?? results/combined/bn_recalibration_frozen.json\n?? results/combined/bn_recalibration_summary.md\n?? results/combined/bn_recalibration_warm.csv\n?? results/combined/bn_recalibration_warm.json\n?? results/combined/bn_recalibration_warm_frozen.json\n?? results/combined/colab_compatibility.md\n?? results/combined/domain_checkpoints.csv\n?? results/combined/domain_checkpoints.json\n?? results/combined/domain_checkpoints_protocol.json\n?? results/combined/domain_checkpoints_selection.json\n?? results/combined/domain_checkpoints_summary.md\n?? results/combined/domain_checkpoints_training.csv\n?? results/combined/domain_checkpoints_warm.csv\n?? results/combined/domain_checkpoints_warm.json\n?? results/combined/domain_checkpoints_warm_protocol.json\n?? results/combined/domain_checkpoints_warm_selection.json\n?? results/combined/domain_checkpoints_warm_training.csv\n?? results/combined/domain_error_audit.json\n?? results/combined/domain_error_audit_classes.csv\n?? results/combined/domain_error_audit_features.csv\n?? results/combined/domain_error_audit_images.csv\n?? results/combined/domain_error_audit_images/\n?? results/combined/domain_error_audit_summary.md\n?? results/combined/domain_low_fpr_pooling.csv\n?? results/combined/domain_low_fpr_pooling.json\n?? results/combined/domain_low_fpr_pooling_candidates.csv\n?? results/combined/domain_low_fpr_pooling_frozen.json\n?? results/combined/domain_low_fpr_pooling_protocol.json\n?? results/combined/domain_low_fpr_pooling_summary.md\n?? results/combined/domain_pooling_adopted_replay.json\n?? results/combined/domain_pooling_adoption.md\n?? results/combined/history/20261206T072540_360171Z_462c2204.json\n?? results/combined/history/20261206T072645_180247Z_698533aa.json\n?? results/combined/history/20261206T085112_544042Z_4ac8b318.json\n?? results/combined/history/20261206T085122_559985Z_7247b9c3.json\n?? results/combined/history/20261206T180640_642509Z_d35e5ffb.json\n?? results/combined/history/20261206T185925_193665Z_bae66213.json\n?? results/combined/history/20261206T185942_529993Z_6ab44ea6.json\n?? results/combined/history/20261206T193753_846393Z_c0c145e4.json\n?? results/combined/history/20261206T195205_057108Z_d6b00ca3.json\n?? results/combined/history/20261206T200917_768273Z_8e0a8106.json\n?? results/combined/history/20261206T201013_904430Z_244c4ca2.json\n?? results/combined/history/20261206T201652_124223Z_5451ce72.json\n?? results/combined/history/20261206T202444_481723Z_b4043b03.json\n?? results/combined/history/20261206T202627_793068Z_5443756a.json\n?? results/combined/history/20261206T202723_205967Z_d4c86e1d.json\n?? results/combined/history/20261206T204919_702728Z_c49a8980.json\n?? results/combined/history/20261206T205008_011728Z_5b7c97f7.json\n?? results/combined/object_error_audit_images/\n?? results/combined/score_bottleneck_audit.json\n?? results/combined/score_bottleneck_audit_summary.md\n?? results/combined/spatial_pooling.csv\n?? results/combined/spatial_pooling.json\n?? results/combined/spatial_pooling_2x2_followup.csv\n?? results/combined/spatial_pooling_2x2_followup.json\n?? results/combined/spatial_pooling_2x2_followup_frozen.json\n?? results/combined/spatial_pooling_2x2_followup_protocol.json\n?? results/combined/spatial_pooling_2x2_followup_selection.json\n?? results/combined/spatial_pooling_2x2_followup_summary.md\n?? results/combined/spatial_pooling_2x2_followup_warm.csv\n?? results/combined/spatial_pooling_2x2_followup_warm.json\n?? results/combined/spatial_pooling_2x2_followup_warm_frozen.json\n?? results/combined/spatial_pooling_2x2_followup_warm_protocol.json\n?? results/combined/spatial_pooling_2x2_followup_warm_selection.json\n?? results/combined/spatial_pooling_adopted_replay.json\n?? results/combined/spatial_pooling_adoption.md\n?? results/combined/spatial_pooling_frozen.json\n?? results/combined/spatial_pooling_notes.md\n?? results/combined/spatial_pooling_selection.json\n?? results/combined/spatial_pooling_summary.md\n?? results/combined/spatial_pooling_warm.csv\n?? results/combined/spatial_pooling_warm.json\n?? results/combined/spatial_pooling_warm_frozen.json\n?? results/combined/spatial_pooling_warm_selection.json",
+    "a4codes_sha256": "7e1593da94038732a24a21b81dee937f28bf0729333e706ca527b56be0d769d5",
+    "runner_sha256": "2de8d58a04d68a2d2e81744308f167c0006219b92a1a195b6f9370616084386e",
+    "command": [
+      "experiments/combined/audit_object_errors.py"
+    ],
+    "python": "3.12.16"
+  },
+  "payload": {
+    "rows": [
+      {
+        "configuration": "current-object-error-audit-no-new-fits",
+        "n_models": 7,
+        "tau": 0.8023389577865601,
+        "selected_fpr_budget": 0.05,
+        "training_seconds": 0.0,
+        "new_cnn_fits": 0,
+        "in_accuracy": 0.6832116842269897,
+        "object_only_in_accuracy": 0.7284671664237976,
+        "out_accuracy": 0.23863635957241058,
+        "object_only_out_accuracy": 0.46590909361839294,
+        "assignment_score": 0.6277571403980255
+      }
+    ],
+    "summaries": {
+      "heldout": {
+        "n": 137,
+        "correct": 93,
+        "errors": 44,
+        "accuracy": 0.6788321167883211,
+        "top_k_accuracy": {
+          "1": 0.6788321167883211,
+          "2": 0.8248175182481752,
+          "3": 0.8978102189781022,
+          "5": 0.9562043795620438
+        },
+        "errors_true_class_second": 20,
+        "errors_all_members_wrong": 22,
+        "errors_some_member_correct": 22,
+        "errors_unanimous_wrong_prediction": 5,
+        "ensemble_correct_all_member_argmax_wrong": 0,
+        "any_member_correct_accuracy": 0.8394160583941606,
+        "correct_member_count_histogram": [
+          22,
+          12,
+          9,
+          4,
+          6,
+          5,
+          14,
+          65
+        ],
+        "mean_confidence_correct": 0.6287235021591187,
+        "mean_confidence_wrong": 0.3510415852069855,
+        "confidence_buckets": [
+          {
+            "confidence_min": 0.0,
+            "confidence_max": 0.3,
+            "n": 25,
+            "errors": 19,
+            "accuracy": 0.24
+          },
+          {
+            "confidence_min": 0.3,
+            "confidence_max": 0.5,
+            "n": 34,
+            "errors": 20,
+            "accuracy": 0.4117647058823529
+          },
+          {
+            "confidence_min": 0.5,
+            "confidence_max": 0.7,
+            "n": 41,
+            "errors": 5,
+            "accuracy": 0.8780487804878049
+          },
+          {
+            "confidence_min": 0.7,
+            "confidence_max": 0.9,
+            "n": 35,
+            "errors": 0,
+            "accuracy": 1.0
+          },
+          {
+            "confidence_min": 0.9,
+            "confidence_max": 1.0,
+            "n": 2,
+            "errors": 0,
+            "accuracy": 1.0
+          }
+        ],
+        "per_class": [
+          {
+            "class_name": "Alarm_Clock",
+            "n": 15,
+            "errors": 7,
+            "accuracy": 0.5333333333333333,
+            "error_rate_wilson_95": [
+              0.24809535365737387,
+              0.698830199745016
+            ]
+          },
+          {
+            "class_name": "Bike",
+            "n": 20,
+            "errors": 1,
+            "accuracy": 0.95,
+            "error_rate_wilson_95": [
+              0.008881448800795402,
+              0.23613119344674205
+            ]
+          },
+          {
+            "class_name": "Desk_Lamp",
+            "n": 10,
+            "errors": 6,
+            "accuracy": 0.4,
+            "error_rate_wilson_95": [
+              0.31267376973365824,
+              0.8318196702937638
+            ]
+          },
+          {
+            "class_name": "Monitor",
+            "n": 17,
+            "errors": 3,
+            "accuracy": 0.8235294117647058,
+            "error_rate_wilson_95": [
+              0.06191126637620997,
+              0.41029458568834126
+            ]
+          },
+          {
+            "class_name": "Mouse",
+            "n": 14,
+            "errors": 3,
+            "accuracy": 0.7857142857142857,
+            "error_rate_wilson_95": [
+              0.07571386712693184,
+              0.47589230586600295
+            ]
+          },
+          {
+            "class_name": "Oven",
+            "n": 10,
+            "errors": 2,
+            "accuracy": 0.8,
+            "error_rate_wilson_95": [
+              0.05668215145437519,
+              0.5098375284633583
+            ]
+          },
+          {
+            "class_name": "Pencil",
+            "n": 16,
+            "errors": 5,
+            "accuracy": 0.6875,
+            "error_rate_wilson_95": [
+              0.14164643854782039,
+              0.5559564416525933
+            ]
+          },
+          {
+            "class_name": "Radio",
+            "n": 11,
+            "errors": 6,
+            "accuracy": 0.45454545454545453,
+            "error_rate_wilson_95": [
+              0.280091537409322,
+              0.7872872837754024
+            ]
+          },
+          {
+            "class_name": "Refrigerator",
+            "n": 11,
+            "errors": 5,
+            "accuracy": 0.5454545454545454,
+            "error_rate_wilson_95": [
+              0.21271271622459764,
+              0.719908462590678
+            ]
+          },
+          {
+            "class_name": "Screwdriver",
+            "n": 13,
+            "errors": 6,
+            "accuracy": 0.5384615384615384,
+            "error_rate_wilson_95": [
+              0.23206067809538303,
+              0.7085620428549398
+            ]
+          }
+        ],
+        "confusions": [
+          {
+            "actual": "Alarm_Clock",
+            "predicted": "Mouse",
+            "count": 3
+          },
+          {
+            "actual": "Pencil",
+            "predicted": "Screwdriver",
+            "count": 3
+          },
+          {
+            "actual": "Radio",
+            "predicted": "Bike",
+            "count": 3
+          },
+          {
+            "actual": "Mouse",
+            "predicted": "Alarm_Clock",
+            "count": 2
+          },
+          {
+            "actual": "Pencil",
+            "predicted": "Bike",
+            "count": 2
+          },
+          {
+            "actual": "Screwdriver",
+            "predicted": "Mouse",
+            "count": 2
+          },
+          {
+            "actual": "Screwdriver",
+            "predicted": "Refrigerator",
+            "count": 2
+          },
+          {
+            "actual": "Alarm_Clock",
+            "predicted": "Monitor",
+            "count": 1
+          },
+          {
+            "actual": "Alarm_Clock",
+            "predicted": "Oven",
+            "count": 1
+          },
+          {
+            "actual": "Alarm_Clock",
+            "predicted": "Pencil",
+            "count": 1
+          },
+          {
+            "actual": "Alarm_Clock",
+            "predicted": "Radio",
+            "count": 1
+          },
+          {
+            "actual": "Bike",
+            "predicted": "Alarm_Clock",
+            "count": 1
+          },
+          {
+            "actual": "Desk_Lamp",
+            "predicted": "Alarm_Clock",
+            "count": 1
+          },
+          {
+            "actual": "Desk_Lamp",
+            "predicted": "Mouse",
+            "count": 1
+          },
+          {
+            "actual": "Desk_Lamp",
+            "predicted": "Pencil",
+            "count": 1
+          },
+          {
+            "actual": "Desk_Lamp",
+            "predicted": "Radio",
+            "count": 1
+          },
+          {
+            "actual": "Desk_Lamp",
+            "predicted": "Refrigerator",
+            "count": 1
+          },
+          {
+            "actual": "Desk_Lamp",
+            "predicted": "Screwdriver",
+            "count": 1
+          },
+          {
+            "actual": "Monitor",
+            "predicted": "Mouse",
+            "count": 1
+          },
+          {
+            "actual": "Monitor",
+            "predicted": "Radio",
+            "count": 1
+          },
+          {
+            "actual": "Monitor",
+            "predicted": "Refrigerator",
+            "count": 1
+          },
+          {
+            "actual": "Mouse",
+            "predicted": "Desk_Lamp",
+            "count": 1
+          },
+          {
+            "actual": "Oven",
+            "predicted": "Pencil",
+            "count": 1
+          },
+          {
+            "actual": "Oven",
+            "predicted": "Radio",
+            "count": 1
+          },
+          {
+            "actual": "Radio",
+            "predicted": "Alarm_Clock",
+            "count": 1
+          },
+          {
+            "actual": "Radio",
+            "predicted": "Oven",
+            "count": 1
+          },
+          {
+            "actual": "Radio",
+            "predicted": "Pencil",
+            "count": 1
+          },
+          {
+            "actual": "Refrigerator",
+            "predicted": "Bike",
+            "count": 1
+          },
+          {
+            "actual": "Refrigerator",
+            "predicted": "Desk_Lamp",
+            "count": 1
+          },
+          {
+            "actual": "Refrigerator",
+            "predicted": "Monitor",
+            "count": 1
+          },
+          {
+            "actual": "Refrigerator",
+            "predicted": "Oven",
+            "count": 1
+          },
+          {
+            "actual": "Refrigerator",
+            "predicted": "Pencil",
+            "count": 1
+          },
+          {
+            "actual": "Screwdriver",
+            "predicted": "Desk_Lamp",
+            "count": 1
+          },
+          {
+            "actual": "Screwdriver",
+            "predicted": "Pencil",
+            "count": 1
+          }
+        ],
+        "confusion_matrix": [
+          [
+            8,
+            0,
+            0,
+            1,
+            3,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            1,
+            19,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            4,
+            0,
+            1,
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            14,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0
+          ],
+          [
+            2,
+            0,
+            1,
+            0,
+            11,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            8,
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            11,
+            0,
+            0,
+            3
+          ],
+          [
+            1,
+            3,
+            0,
+            0,
+            0,
+            1,
+            1,
+            5,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            6,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            0,
+            2,
+            0,
+            1,
+            0,
+            2,
+            7
+          ]
+        ],
+        "pairwise": [
+          {
+            "seed_a": 42,
+            "seed_b": 43,
+            "agreement": 0.7591240875912408,
+            "error_correlation": 0.5854427812665608
+          },
+          {
+            "seed_a": 42,
+            "seed_b": 44,
+            "agreement": 0.7372262773722628,
+            "error_correlation": 0.6901847679620309
+          },
+          {
+            "seed_a": 42,
+            "seed_b": 45,
+            "agreement": 0.7445255474452555,
+            "error_correlation": 0.6901847679620309
+          },
+          {
+            "seed_a": 42,
+            "seed_b": 46,
+            "agreement": 0.7591240875912408,
+            "error_correlation": 0.6271647699158831
+          },
+          {
+            "seed_a": 42,
+            "seed_b": 47,
+            "agreement": 0.7591240875912408,
+            "error_correlation": 0.6766762306859462
+          },
+          {
+            "seed_a": 42,
+            "seed_b": 48,
+            "agreement": 0.7737226277372263,
+            "error_correlation": 0.7371343073425543
+          },
+          {
+            "seed_a": 43,
+            "seed_b": 44,
+            "agreement": 0.7372262773722628,
+            "error_correlation": 0.6688036465816213
+          },
+          {
+            "seed_a": 43,
+            "seed_b": 45,
+            "agreement": 0.7664233576642335,
+            "error_correlation": 0.7004534219120816
+          },
+          {
+            "seed_a": 43,
+            "seed_b": 46,
+            "agreement": 0.7737226277372263,
+            "error_correlation": 0.7155939553574635
+          },
+          {
+            "seed_a": 43,
+            "seed_b": 47,
+            "agreement": 0.7372262773722628,
+            "error_correlation": 0.6854697378134731
+          },
+          {
+            "seed_a": 43,
+            "seed_b": 48,
+            "agreement": 0.7445255474452555,
+            "error_correlation": 0.6521496144236065
+          },
+          {
+            "seed_a": 44,
+            "seed_b": 45,
+            "agreement": 0.7007299270072993,
+            "error_correlation": 0.6793071161048689
+          },
+          {
+            "seed_a": 44,
+            "seed_b": 46,
+            "agreement": 0.7372262773722628,
+            "error_correlation": 0.6242466137006653
+          },
+          {
+            "seed_a": 44,
+            "seed_b": 47,
+            "agreement": 0.6934306569343066,
+            "error_correlation": 0.6011248861983569
+          },
+          {
+            "seed_a": 44,
+            "seed_b": 48,
+            "agreement": 0.7664233576642335,
+            "error_correlation": 0.6617347270025339
+          },
+          {
+            "seed_a": 45,
+            "seed_b": 46,
+            "agreement": 0.7518248175182481,
+            "error_correlation": 0.6901847679620308
+          },
+          {
+            "seed_a": 45,
+            "seed_b": 47,
+            "agreement": 0.7591240875912408,
+            "error_correlation": 0.7288056759800234
+          },
+          {
+            "seed_a": 45,
+            "seed_b": 48,
+            "agreement": 0.8029197080291971,
+            "error_correlation": 0.7584190401195057
+          },
+          {
+            "seed_a": 46,
+            "seed_b": 47,
+            "agreement": 0.7664233576642335,
+            "error_correlation": 0.6766762306859462
+          },
+          {
+            "seed_a": 46,
+            "seed_b": 48,
+            "agreement": 0.7664233576642335,
+            "error_correlation": 0.7040019582264355
+          },
+          {
+            "seed_a": 47,
+            "seed_b": 48,
+            "agreement": 0.7737226277372263,
+            "error_correlation": 0.7438881748660097
+          }
+        ],
+        "mean_pairwise_agreement": 0.7528675703858186,
+        "mean_error_correlation": 0.6808403424795061
+      },
+      "eval": {
+        "n": 685,
+        "correct": 499,
+        "errors": 186,
+        "accuracy": 0.7284671532846715,
+        "top_k_accuracy": {
+          "1": 0.7284671532846715,
+          "2": 0.8496350364963504,
+          "3": 0.8875912408759125,
+          "5": 0.9591240875912409
+        },
+        "errors_true_class_second": 83,
+        "errors_all_members_wrong": 95,
+        "errors_some_member_correct": 91,
+        "errors_unanimous_wrong_prediction": 37,
+        "ensemble_correct_all_member_argmax_wrong": 0,
+        "any_member_correct_accuracy": 0.8613138686131386,
+        "correct_member_count_histogram": [
+          95,
+          40,
+          36,
+          26,
+          33,
+          42,
+          60,
+          353
+        ],
+        "mean_confidence_correct": 0.5930279493331909,
+        "mean_confidence_wrong": 0.3427516222000122,
+        "confidence_buckets": [
+          {
+            "confidence_min": 0.0,
+            "confidence_max": 0.3,
+            "n": 143,
+            "errors": 87,
+            "accuracy": 0.3916083916083916
+          },
+          {
+            "confidence_min": 0.3,
+            "confidence_max": 0.5,
+            "n": 215,
+            "errors": 75,
+            "accuracy": 0.6511627906976745
+          },
+          {
+            "confidence_min": 0.5,
+            "confidence_max": 0.7,
+            "n": 132,
+            "errors": 20,
+            "accuracy": 0.8484848484848485
+          },
+          {
+            "confidence_min": 0.7,
+            "confidence_max": 0.9,
+            "n": 162,
+            "errors": 4,
+            "accuracy": 0.9753086419753086
+          },
+          {
+            "confidence_min": 0.9,
+            "confidence_max": 1.0,
+            "n": 33,
+            "errors": 0,
+            "accuracy": 1.0
+          }
+        ],
+        "per_class": [
+          {
+            "class_name": "Alarm_Clock",
+            "n": 73,
+            "errors": 20,
+            "accuracy": 0.726027397260274,
+            "error_rate_wilson_95": [
+              0.18491444994664905,
+              0.38562988241690055
+            ]
+          },
+          {
+            "class_name": "Bike",
+            "n": 99,
+            "errors": 5,
+            "accuracy": 0.9494949494949495,
+            "error_rate_wilson_95": [
+              0.021763234491416872,
+              0.11282702686248858
+            ]
+          },
+          {
+            "class_name": "Desk_Lamp",
+            "n": 52,
+            "errors": 22,
+            "accuracy": 0.5769230769230769,
+            "error_rate_wilson_95": [
+              0.2986805208350091,
+              0.5580567462609698
+            ]
+          },
+          {
+            "class_name": "Monitor",
+            "n": 85,
+            "errors": 20,
+            "accuracy": 0.7647058823529411,
+            "error_rate_wilson_95": [
+              0.15779538725698744,
+              0.3356843394680986
+            ]
+          },
+          {
+            "class_name": "Mouse",
+            "n": 68,
+            "errors": 16,
+            "accuracy": 0.7647058823529411,
+            "error_rate_wilson_95": [
+              0.15034491020295793,
+              0.3485516797194324
+            ]
+          },
+          {
+            "class_name": "Oven",
+            "n": 52,
+            "errors": 26,
+            "accuracy": 0.5,
+            "error_rate_wilson_95": [
+              0.36885862959780547,
+              0.6311413704021945
+            ]
+          },
+          {
+            "class_name": "Pencil",
+            "n": 79,
+            "errors": 15,
+            "accuracy": 0.810126582278481,
+            "error_rate_wilson_95": [
+              0.11858230779759438,
+              0.2899264184181298
+            ]
+          },
+          {
+            "class_name": "Radio",
+            "n": 56,
+            "errors": 25,
+            "accuracy": 0.5535714285714286,
+            "error_rate_wilson_95": [
+              0.3238672125478337,
+              0.5758678521006054
+            ]
+          },
+          {
+            "class_name": "Refrigerator",
+            "n": 58,
+            "errors": 20,
+            "accuracy": 0.6551724137931034,
+            "error_rate_wilson_95": [
+              0.2356108933195017,
+              0.47332223433859577
+            ]
+          },
+          {
+            "class_name": "Screwdriver",
+            "n": 63,
+            "errors": 17,
+            "accuracy": 0.7301587301587301,
+            "error_rate_wilson_95": [
+              0.17583844412315988,
+              0.39029909219551784
+            ]
+          }
+        ],
+        "confusions": [
+          {
+            "actual": "Oven",
+            "predicted": "Radio",
+            "count": 13
+          },
+          {
+            "actual": "Radio",
+            "predicted": "Oven",
+            "count": 10
+          },
+          {
+            "actual": "Pencil",
+            "predicted": "Screwdriver",
+            "count": 8
+          },
+          {
+            "actual": "Screwdriver",
+            "predicted": "Pencil",
+            "count": 7
+          },
+          {
+            "actual": "Alarm_Clock",
+            "predicted": "Bike",
+            "count": 6
+          },
+          {
+            "actual": "Radio",
+            "predicted": "Bike",
+            "count": 6
+          },
+          {
+            "actual": "Refrigerator",
+            "predicted": "Pencil",
+            "count": 6
+          },
+          {
+            "actual": "Desk_Lamp",
+            "predicted": "Alarm_Clock",
+            "count": 5
+          },
+          {
+            "actual": "Desk_Lamp",
+            "predicted": "Pencil",
+            "count": 5
+          },
+          {
+            "actual": "Mouse",
+            "predicted": "Pencil",
+            "count": 5
+          },
+          {
+            "actual": "Oven",
+            "predicted": "Refrigerator",
+            "count": 5
+          },
+          {
+            "actual": "Refrigerator",
+            "predicted": "Radio",
+            "count": 5
+          },
+          {
+            "actual": "Alarm_Clock",
+            "predicted": "Radio",
+            "count": 4
+          },
+          {
+            "actual": "Monitor",
+            "predicted": "Oven",
+            "count": 4
+          },
+          {
+            "actual": "Monitor",
+            "predicted": "Pencil",
+            "count": 4
+          },
+          {
+            "actual": "Monitor",
+            "predicted": "Refrigerator",
+            "count": 4
+          },
+          {
+            "actual": "Alarm_Clock",
+            "predicted": "Mouse",
+            "count": 3
+          },
+          {
+            "actual": "Bike",
+            "predicted": "Radio",
+            "count": 3
+          },
+          {
+            "actual": "Desk_Lamp",
+            "predicted": "Refrigerator",
+            "count": 3
+          },
+          {
+            "actual": "Monitor",
+            "predicted": "Alarm_Clock",
+            "count": 3
+          },
+          {
+            "actual": "Mouse",
+            "predicted": "Bike",
+            "count": 3
+          },
+          {
+            "actual": "Mouse",
+            "predicted": "Desk_Lamp",
+            "count": 3
+          },
+          {
+            "actual": "Oven",
+            "predicted": "Monitor",
+            "count": 3
+          },
+          {
+            "actual": "Radio",
+            "predicted": "Alarm_Clock",
+            "count": 3
+          },
+          {
+            "actual": "Radio",
+            "predicted": "Mouse",
+            "count": 3
+          },
+          {
+            "actual": "Refrigerator",
+            "predicted": "Bike",
+            "count": 3
+          },
+          {
+            "actual": "Screwdriver",
+            "predicted": "Monitor",
+            "count": 3
+          },
+          {
+            "actual": "Alarm_Clock",
+            "predicted": "Desk_Lamp",
+            "count": 2
+          },
+          {
+            "actual": "Alarm_Clock",
+            "predicted": "Oven",
+            "count": 2
+          },
+          {
+            "actual": "Desk_Lamp",
+            "predicted": "Monitor",
+            "count": 2
+          },
+          {
+            "actual": "Desk_Lamp",
+            "predicted": "Radio",
+            "count": 2
+          },
+          {
+            "actual": "Desk_Lamp",
+            "predicted": "Screwdriver",
+            "count": 2
+          },
+          {
+            "actual": "Monitor",
+            "predicted": "Radio",
+            "count": 2
+          },
+          {
+            "actual": "Mouse",
+            "predicted": "Alarm_Clock",
+            "count": 2
+          },
+          {
+            "actual": "Mouse",
+            "predicted": "Screwdriver",
+            "count": 2
+          },
+          {
+            "actual": "Oven",
+            "predicted": "Screwdriver",
+            "count": 2
+          },
+          {
+            "actual": "Pencil",
+            "predicted": "Alarm_Clock",
+            "count": 2
+          },
+          {
+            "actual": "Radio",
+            "predicted": "Monitor",
+            "count": 2
+          },
+          {
+            "actual": "Refrigerator",
+            "predicted": "Screwdriver",
+            "count": 2
+          },
+          {
+            "actual": "Screwdriver",
+            "predicted": "Bike",
+            "count": 2
+          },
+          {
+            "actual": "Screwdriver",
+            "predicted": "Desk_Lamp",
+            "count": 2
+          },
+          {
+            "actual": "Screwdriver",
+            "predicted": "Mouse",
+            "count": 2
+          },
+          {
+            "actual": "Alarm_Clock",
+            "predicted": "Monitor",
+            "count": 1
+          },
+          {
+            "actual": "Alarm_Clock",
+            "predicted": "Pencil",
+            "count": 1
+          },
+          {
+            "actual": "Alarm_Clock",
+            "predicted": "Screwdriver",
+            "count": 1
+          },
+          {
+            "actual": "Bike",
+            "predicted": "Alarm_Clock",
+            "count": 1
+          },
+          {
+            "actual": "Bike",
+            "predicted": "Desk_Lamp",
+            "count": 1
+          },
+          {
+            "actual": "Desk_Lamp",
+            "predicted": "Bike",
+            "count": 1
+          },
+          {
+            "actual": "Desk_Lamp",
+            "predicted": "Mouse",
+            "count": 1
+          },
+          {
+            "actual": "Desk_Lamp",
+            "predicted": "Oven",
+            "count": 1
+          },
+          {
+            "actual": "Monitor",
+            "predicted": "Desk_Lamp",
+            "count": 1
+          },
+          {
+            "actual": "Monitor",
+            "predicted": "Mouse",
+            "count": 1
+          },
+          {
+            "actual": "Monitor",
+            "predicted": "Screwdriver",
+            "count": 1
+          },
+          {
+            "actual": "Mouse",
+            "predicted": "Radio",
+            "count": 1
+          },
+          {
+            "actual": "Oven",
+            "predicted": "Alarm_Clock",
+            "count": 1
+          },
+          {
+            "actual": "Oven",
+            "predicted": "Desk_Lamp",
+            "count": 1
+          },
+          {
+            "actual": "Oven",
+            "predicted": "Mouse",
+            "count": 1
+          },
+          {
+            "actual": "Pencil",
+            "predicted": "Bike",
+            "count": 1
+          },
+          {
+            "actual": "Pencil",
+            "predicted": "Desk_Lamp",
+            "count": 1
+          },
+          {
+            "actual": "Pencil",
+            "predicted": "Monitor",
+            "count": 1
+          },
+          {
+            "actual": "Pencil",
+            "predicted": "Oven",
+            "count": 1
+          },
+          {
+            "actual": "Pencil",
+            "predicted": "Radio",
+            "count": 1
+          },
+          {
+            "actual": "Radio",
+            "predicted": "Pencil",
+            "count": 1
+          },
+          {
+            "actual": "Refrigerator",
+            "predicted": "Desk_Lamp",
+            "count": 1
+          },
+          {
+            "actual": "Refrigerator",
+            "predicted": "Monitor",
+            "count": 1
+          },
+          {
+            "actual": "Refrigerator",
+            "predicted": "Mouse",
+            "count": 1
+          },
+          {
+            "actual": "Refrigerator",
+            "predicted": "Oven",
+            "count": 1
+          },
+          {
+            "actual": "Screwdriver",
+            "predicted": "Oven",
+            "count": 1
+          }
+        ],
+        "confusion_matrix": [
+          [
+            53,
+            6,
+            2,
+            1,
+            3,
+            2,
+            1,
+            4,
+            0,
+            1
+          ],
+          [
+            1,
+            94,
+            1,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            0
+          ],
+          [
+            5,
+            1,
+            30,
+            2,
+            1,
+            1,
+            5,
+            2,
+            3,
+            2
+          ],
+          [
+            3,
+            0,
+            1,
+            65,
+            1,
+            4,
+            4,
+            2,
+            4,
+            1
+          ],
+          [
+            2,
+            3,
+            3,
+            0,
+            52,
+            0,
+            5,
+            1,
+            0,
+            2
+          ],
+          [
+            1,
+            0,
+            1,
+            3,
+            1,
+            26,
+            0,
+            13,
+            5,
+            2
+          ],
+          [
+            2,
+            1,
+            1,
+            1,
+            0,
+            1,
+            64,
+            1,
+            0,
+            8
+          ],
+          [
+            3,
+            6,
+            0,
+            2,
+            3,
+            10,
+            1,
+            31,
+            0,
+            0
+          ],
+          [
+            0,
+            3,
+            1,
+            1,
+            1,
+            1,
+            6,
+            5,
+            38,
+            2
+          ],
+          [
+            0,
+            2,
+            2,
+            3,
+            2,
+            1,
+            7,
+            0,
+            0,
+            46
+          ]
+        ],
+        "pairwise": [
+          {
+            "seed_a": 42,
+            "seed_b": 43,
+            "agreement": 0.7854014598540145,
+            "error_correlation": 0.6695713676976907
+          },
+          {
+            "seed_a": 42,
+            "seed_b": 44,
+            "agreement": 0.7649635036496351,
+            "error_correlation": 0.6256009516211434
+          },
+          {
+            "seed_a": 42,
+            "seed_b": 45,
+            "agreement": 0.781021897810219,
+            "error_correlation": 0.6766757020178885
+          },
+          {
+            "seed_a": 42,
+            "seed_b": 46,
+            "agreement": 0.7722627737226277,
+            "error_correlation": 0.6610828482106589
+          },
+          {
+            "seed_a": 42,
+            "seed_b": 47,
+            "agreement": 0.7386861313868613,
+            "error_correlation": 0.5496405080490213
+          },
+          {
+            "seed_a": 42,
+            "seed_b": 48,
+            "agreement": 0.7854014598540145,
+            "error_correlation": 0.6787598471628511
+          },
+          {
+            "seed_a": 43,
+            "seed_b": 44,
+            "agreement": 0.781021897810219,
+            "error_correlation": 0.6511266518622456
+          },
+          {
+            "seed_a": 43,
+            "seed_b": 45,
+            "agreement": 0.7854014598540145,
+            "error_correlation": 0.6673875830869717
+          },
+          {
+            "seed_a": 43,
+            "seed_b": 46,
+            "agreement": 0.7883211678832117,
+            "error_correlation": 0.6659317822779235
+          },
+          {
+            "seed_a": 43,
+            "seed_b": 47,
+            "agreement": 0.7532846715328467,
+            "error_correlation": 0.6024773206769122
+          },
+          {
+            "seed_a": 43,
+            "seed_b": 48,
+            "agreement": 0.7941605839416058,
+            "error_correlation": 0.6906945962351785
+          },
+          {
+            "seed_a": 44,
+            "seed_b": 45,
+            "agreement": 0.7941605839416058,
+            "error_correlation": 0.678257647056926
+          },
+          {
+            "seed_a": 44,
+            "seed_b": 46,
+            "agreement": 0.8,
+            "error_correlation": 0.7191850666212833
+          },
+          {
+            "seed_a": 44,
+            "seed_b": 47,
+            "agreement": 0.7664233576642335,
+            "error_correlation": 0.6412218337166542
+          },
+          {
+            "seed_a": 44,
+            "seed_b": 48,
+            "agreement": 0.7912408759124088,
+            "error_correlation": 0.6810531278925808
+          },
+          {
+            "seed_a": 45,
+            "seed_b": 46,
+            "agreement": 0.7824817518248175,
+            "error_correlation": 0.6792822705867947
+          },
+          {
+            "seed_a": 45,
+            "seed_b": 47,
+            "agreement": 0.7678832116788321,
+            "error_correlation": 0.5874182769416901
+          },
+          {
+            "seed_a": 45,
+            "seed_b": 48,
+            "agreement": 0.7897810218978102,
+            "error_correlation": 0.6762837898298165
+          },
+          {
+            "seed_a": 46,
+            "seed_b": 47,
+            "agreement": 0.781021897810219,
+            "error_correlation": 0.6490601485624519
+          },
+          {
+            "seed_a": 46,
+            "seed_b": 48,
+            "agreement": 0.7868613138686131,
+            "error_correlation": 0.6749305153087427
+          },
+          {
+            "seed_a": 47,
+            "seed_b": 48,
+            "agreement": 0.762043795620438,
+            "error_correlation": 0.6043773489702009
+          }
+        ],
+        "mean_pairwise_agreement": 0.7786583246437262,
+        "mean_error_correlation": 0.6538104373516966
+      }
+    },
+    "fitting_accuracy": {
+      "temporary": 0.9963369963369964,
+      "full": 0.9985358711566618
+    },
+    "in_domain_gate_effect": {
+      "n": 685,
+      "object_correct": 499,
+      "gated_correct": 468,
+      "flagged": 48,
+      "correct_destroyed": 31,
+      "mistakes_rescued": 0,
+      "object_accuracy": 0.7284671532846715,
+      "gated_accuracy": 0.6832116788321168,
+      "all_least_likely_accuracy": 0.0,
+      "mean_max_probability": 0.525069739392204
+    },
+    "image_property_comparisons": [
+      {
+        "partition": "heldout",
+        "feature": "brightness",
+        "error_mean": 0.5010420011306193,
+        "correct_mean": 0.5987337965570972,
+        "standardized_difference": -0.39875374469262564,
+        "within_class_mean_difference": -0.07398607569422368,
+        "class_adjustment_coverage": 1.0
+      },
+      {
+        "partition": "heldout",
+        "feature": "contrast",
+        "error_mean": 0.21845210067142143,
+        "correct_mean": 0.24662427908783532,
+        "standardized_difference": -0.3416846801527508,
+        "within_class_mean_difference": -0.024146338221853657,
+        "class_adjustment_coverage": 1.0
+      },
+      {
+        "partition": "heldout",
+        "feature": "saturation",
+        "error_mean": 0.2449199260445283,
+        "correct_mean": 0.15804487132186915,
+        "standardized_difference": 0.4588561333308019,
+        "within_class_mean_difference": 0.08404011414949207,
+        "class_adjustment_coverage": 1.0
+      },
+      {
+        "partition": "heldout",
+        "feature": "edge_energy",
+        "error_mean": 0.03667712283461364,
+        "correct_mean": 0.045540922143200165,
+        "standardized_difference": -0.4357213182187114,
+        "within_class_mean_difference": -0.003595421006691114,
+        "class_adjustment_coverage": 1.0
+      },
+      {
+        "partition": "heldout",
+        "feature": "laplacian_variance",
+        "error_mean": 0.02733607794772247,
+        "correct_mean": 0.0450906578265919,
+        "standardized_difference": -0.5196997574426416,
+        "within_class_mean_difference": -0.010274933745684573,
+        "class_adjustment_coverage": 1.0
+      },
+      {
+        "partition": "heldout",
+        "feature": "aspect_distortion",
+        "error_mean": 1.6541486729049029,
+        "correct_mean": 1.432914945593161,
+        "standardized_difference": 0.21796388418080126,
+        "within_class_mean_difference": 0.18831347218532232,
+        "class_adjustment_coverage": 1.0
+      },
+      {
+        "partition": "heldout",
+        "feature": "original_short_side",
+        "error_mean": 146.04545454545453,
+        "correct_mean": 150.70967741935485,
+        "standardized_difference": -0.12975276038429479,
+        "within_class_mean_difference": -1.3212613144431358,
+        "class_adjustment_coverage": 1.0
+      },
+      {
+        "partition": "eval",
+        "feature": "brightness",
+        "error_mean": 0.5503933764025603,
+        "correct_mean": 0.5952486487700431,
+        "standardized_difference": -0.18338960960147732,
+        "within_class_mean_difference": -0.0460322339814556,
+        "class_adjustment_coverage": 1.0
+      },
+      {
+        "partition": "eval",
+        "feature": "contrast",
+        "error_mean": 0.2351916773293452,
+        "correct_mean": 0.239477170481366,
+        "standardized_difference": -0.05101099767796506,
+        "within_class_mean_difference": -0.005176506180769937,
+        "class_adjustment_coverage": 1.0
+      },
+      {
+        "partition": "eval",
+        "feature": "saturation",
+        "error_mean": 0.20626858578763743,
+        "correct_mean": 0.15352785230330024,
+        "standardized_difference": 0.31243986955977865,
+        "within_class_mean_difference": 0.04427345882479218,
+        "class_adjustment_coverage": 1.0
+      },
+      {
+        "partition": "eval",
+        "feature": "edge_energy",
+        "error_mean": 0.038317602404985295,
+        "correct_mean": 0.0432445253134654,
+        "standardized_difference": -0.2604055658698202,
+        "within_class_mean_difference": -0.0023060492050774395,
+        "class_adjustment_coverage": 1.0
+      },
+      {
+        "partition": "eval",
+        "feature": "laplacian_variance",
+        "error_mean": 0.0308488150321977,
+        "correct_mean": 0.04159021827012165,
+        "standardized_difference": -0.33347400081016615,
+        "within_class_mean_difference": -0.005452985888969051,
+        "class_adjustment_coverage": 1.0
+      },
+      {
+        "partition": "eval",
+        "feature": "aspect_distortion",
+        "error_mean": 1.490643765458467,
+        "correct_mean": 1.5572525930316288,
+        "standardized_difference": -0.05583854578294236,
+        "within_class_mean_difference": -0.014410310644045892,
+        "class_adjustment_coverage": 1.0
+      },
+      {
+        "partition": "eval",
+        "feature": "original_short_side",
+        "error_mean": 150.0215053763441,
+        "correct_mean": 149.73547094188376,
+        "standardized_difference": 0.008148145249070794,
+        "within_class_mean_difference": -1.7186094995617534,
+        "class_adjustment_coverage": 1.0
+      }
+    ],
+    "figures": {
+      "common_confusions": {
+        "path": "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/object_error_audit_images/common_confusions.png",
+        "selected_pairs": [
+          {
+            "error": "data/in-domain-eval/Oven/00007_2.jpg",
+            "control": "data/in-domain-eval/Oven/00044.jpg"
+          },
+          {
+            "error": "data/in-domain-eval/Radio/00041_2.jpg",
+            "control": "data/in-domain-eval/Radio/00012.jpg"
+          },
+          {
+            "error": "data/in-domain-eval/Pencil/00051_2.jpg",
+            "control": "data/in-domain-eval/Pencil/00053_2.jpg"
+          },
+          {
+            "error": "data/in-domain-eval/Screwdriver/00031_2.jpg",
+            "control": "data/in-domain-eval/Screwdriver/00030.jpg"
+          },
+          {
+            "error": "data/in-domain-eval/Alarm_Clock/00069.jpg",
+            "control": "data/in-domain-eval/Alarm_Clock/00042.jpg"
+          },
+          {
+            "error": "data/in-domain-eval/Radio/00036_2.jpg",
+            "control": "data/in-domain-eval/Radio/00012.jpg"
+          }
+        ]
+      },
+      "unanimous_errors": {
+        "path": "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/object_error_audit_images/unanimous_errors.png",
+        "selected_pairs": [
+          {
+            "error": "data/in-domain-eval/Mouse/00028.jpg",
+            "control": "data/in-domain-eval/Mouse/00004_2.jpg"
+          },
+          {
+            "error": "data/in-domain-eval/Oven/00052.jpg",
+            "control": "data/in-domain-eval/Oven/00044.jpg"
+          },
+          {
+            "error": "data/in-domain-eval/Radio/00033.jpg",
+            "control": "data/in-domain-eval/Radio/00012.jpg"
+          },
+          {
+            "error": "data/in-domain-eval/Pencil/00037_2.jpg",
+            "control": "data/in-domain-eval/Pencil/00053_2.jpg"
+          },
+          {
+            "error": "data/in-domain-eval/Screwdriver/00055.jpg",
+            "control": "data/in-domain-eval/Screwdriver/00030.jpg"
+          },
+          {
+            "error": "data/in-domain-eval/Monitor/00013.jpg",
+            "control": "data/in-domain-eval/Monitor/00031.jpg"
+          }
+        ]
+      }
+    },
+    "class_names": [
+      "Alarm_Clock",
+      "Bike",
+      "Desk_Lamp",
+      "Monitor",
+      "Mouse",
+      "Oven",
+      "Pencil",
+      "Radio",
+      "Refrigerator",
+      "Screwdriver"
+    ],
+    "object_settings": {
+      "size": 64,
+      "resize_mode": "squish",
+      "arch": "small_pool2",
+      "epochs": 40,
+      "augment": [
+        "flip",
+        "color"
+      ],
+      "augmentation_settings": {
+        "color_jitter": 0.15
+      },
+      "label_smoothing": 0.1,
+      "n_models": 7,
+      "tta": true,
+      "tta_crop_scale": null,
+      "anti_weight": 0.3
+    },
+    "domain_settings": {
+      "size": 64,
+      "resize_mode": "pad",
+      "pool_size": 2
+    },
+    "production_sha256": "7e1593da94038732a24a21b81dee937f28bf0729333e706ca527b56be0d769d5",
+    "new_fits": 0,
+    "new_inference": false,
+    "threshold_recalibrated": false,
+    "production_changed": false,
+    "provenance": {
+      "object_cache": "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135",
+      "checkpoint_hashes_verified_unchanged": true,
+      "training_data_signature": "f3cf09983ca57207883e26f2",
+      "evaluation_data_signature": "d8addfbfddcc3ceabca973ec",
+      "limitations": "Descriptive error diagnosis, not adaptive model selection. No object boxes or clutter labels: image properties cannot establish object size or causation. Top-k/any-member-correct are diagnostics, not deployable accuracy. Examples are confidence-selected, not representative random samples. Heldout predictions use temporary models excluding those in images. Existing object out-holdout anti-loss exposure remains unchanged."
+    },
+    "seed": 42,
+    "wall_seconds": 1.5567583750089398
+  }
+}

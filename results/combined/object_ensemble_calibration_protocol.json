@@ -1,0 +1,39 @@
+{
+  "methods": [
+    "baseline",
+    "shared_temperature",
+    "shrunk_weights"
+  ],
+  "folds": 5,
+  "fold_seed": 42,
+  "shared_temperature": {
+    "bounds": [
+      0.5,
+      3.0
+    ],
+    "log_temperature_squared_penalty": 0.05,
+    "fit_objective": "In-domain ensemble NLL, one scalar shared by all members/classes.",
+    "application": "Power transform each member's already flip-TTA-averaged probabilities before ensemble averaging; not raw-logit temperature scaling."
+  },
+  "shrunk_weights": {
+    "formula": "(1-.25)*uniform + .25*normalized_inverse_member_NLL",
+    "class_specific_weights": false,
+    "temperature": 1.0
+  },
+  "selection_rule": "At least 2 net extra OOF correct images, strict improvement on at least 3/5 folds, no worse OOF NLL, and nominal one-sided exact paired p <= .025 (Bonferroni for 2 alternatives). Ties: accuracy, NLL, method name. Otherwise retain baseline. A conservative screening heuristic, not a guarantee of significance/generalization with overlapping CV fits.",
+  "evaluation": "Only baseline and at most one training-selected method; parameters and gate thresholds frozen before opening evaluation prediction caches.",
+  "gate_policy": "Unchanged conservative budgets, weak-separation guard and out-MSP proxy.",
+  "gate_calibration_inputs": "OOF in-domain probabilities, so each image's label is excluded from fitting its calibrator. For out-domain proxy, average predictions from the fold calibrators without any out labels. Refit selected calibrator on all 137 in-domain holdout images only for deployment to the existing full-data CNN ensemble.",
+  "production_changes": false,
+  "new_cnn_fits": 0,
+  "limitations": [
+    "Only 137 in-domain calibration images; low power to detect small accuracy gains.",
+    "Previously examined holdout/evaluation sets are not fresh blind tests.",
+    "OOF refers to calibration folds over cached temporary-net predictions, not new CNN fits.",
+    "Final full-data CNNs differ from temporary CNNs: calibration may not transfer exactly.",
+    "Existing out-holdout anti-loss exposure remains unchanged; out confidence is not correctness.",
+    "Domain selection already used the shared holdout; object CV does not independently validate domain selection or gate calibration."
+  ],
+  "production_sha256": "7e1593da94038732a24a21b81dee937f28bf0729333e706ca527b56be0d769d5",
+  "runner_sha256": "e144441677ff03fa53ae52db7ca427fd3cf17fbe83b8e78ebe9e13cf8b94d1f3"
+}

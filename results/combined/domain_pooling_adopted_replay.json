@@ -1,0 +1,101 @@
+{
+  "rows": [
+    {
+      "configuration": "adopted-domain-pool-2-public-api-cached-fits",
+      "n_models": 7,
+      "tau": 0.8023389577865601,
+      "selected_fpr_budget": 0.05,
+      "training_seconds": 0.0,
+      "new_cnn_fits": 0,
+      "in_accuracy": 0.6832116842269897,
+      "object_only_in_accuracy": 0.7284671664237976,
+      "out_accuracy": 0.23863635957241058,
+      "object_only_out_accuracy": 0.46590909361839294,
+      "assignment_score": 0.6277571403980255
+    }
+  ],
+  "object_settings": {
+    "size": 64,
+    "resize_mode": "squish",
+    "arch": "small_pool2",
+    "epochs": 40,
+    "augment": [
+      "flip",
+      "color"
+    ],
+    "augmentation_settings": {
+      "color_jitter": 0.15
+    },
+    "label_smoothing": 0.1,
+    "n_models": 7,
+    "tta": true,
+    "tta_crop_scale": null,
+    "anti_weight": 0.3
+  },
+  "domain_settings": {
+    "size": 64,
+    "resize_mode": "pad",
+    "pool_size": 2
+  },
+  "verification": "Public learn, actual adaptive candidate head fitting/selection, actual refine_domain_gate and compute_accuracy. Only CNN fitting calls replaced by audited compatible checkpoints; not a new from-scratch or Colab benchmark.",
+  "checkpoint_hashes_unchanged": true,
+  "all_parameter_and_bn_states_unchanged": true,
+  "threshold_recalibrated_inside_learn_only": true,
+  "production_adopted": true,
+  "domain_fit_calls": [
+    {
+      "width": 32,
+      "num_blocks": 3,
+      "dropout": 0.3,
+      "epochs": 30,
+      "batch_size": 32,
+      "lr": 0.001,
+      "weight_decay": 0.0001,
+      "seed": 42,
+      "pool_size": 2
+    },
+    {
+      "width": 32,
+      "num_blocks": 3,
+      "dropout": 0.3,
+      "epochs": 30,
+      "batch_size": 32,
+      "lr": 0.001,
+      "weight_decay": 0.0001,
+      "seed": 43,
+      "pool_size": 2
+    },
+    {
+      "width": 32,
+      "num_blocks": 3,
+      "dropout": 0.3,
+      "epochs": 30,
+      "batch_size": 32,
+      "lr": 0.001,
+      "weight_decay": 0.0001,
+      "seed": 44,
+      "pool_size": 2
+    }
+  ],
+  "source_checkpoints": {
+    "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/6d8b16aae4fe669eafa08d93-model.pt": "230f599f7955b718c00a95161c4be332d8450b1aaa999c0905f5eff3d5f78bd7",
+    "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/b14aa5f42a1d396a6e4f19b2-model.pt": "d909ad2e6acca81d86689041b48183456b3a7c424c337e5d747147112c2c30be",
+    "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/a35f7e3502ba0a22f7bb8aa1-model.pt": "6086220c1e57e6a60cb9dc3de79b530c2128b4e180445d8c9c029af98e8b135f",
+    "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/f959d0d930bc6d79e704fc4e-model.pt": "9172d9eccf2da66173f94a4441f9cb89d6ee288fdeafbac4cd48e18de03fc7d4",
+    "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/43ea002582ced1e2414440e6-model.pt": "28fb190397dac0427c6dd482c831158da8d11d64725e30979215dc16e74da1a2",
+    "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/561ff639e20b54eb6c8cd80f-model.pt": "ed8266db93f892c37b58a861d7ebd34d4fde303df8ebaee565edaba435b23729",
+    "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/48274da2c1746d2ba91082ad-model.pt": "4f8b48113bffde26cd4337a77b7b00245e03f1fdebbd4deef97437a3a97d190e",
+    "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/753aabb2c98d335495efcdd3-model.pt": "283769d77606f68e1017ce7693cbebba4fd62ec89b3656b3973557cc48c80938",
+    "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/e1da37d08e679aeeb753dd47-model.pt": "abc40981047f6b17894b1640c8b7a9135ba630ee9b539060e9260d30cc84e05e",
+    "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/17d852119be5eda150e6ecad-model.pt": "de60587166326d8eda6fd84280d3baf2b853546282e936aa9b79c0ac375e2a51",
+    "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/49bf6d91461a82db306aaeff-model.pt": "6cf13e101f168dc15f81db4d014a98a15b4dbed4da74e72ab6f8590e75a8f9a3",
+    "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/91e874c8ef61286eb00b5d6c-model.pt": "e94d46a3b6ab7c32e190a7e11b12bd785261297daf8e3e4442e3bdd8be554571",
+    "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/106777c5de32af7b82f1d666-model.pt": "d7413c4c28c2fc2f797f2879c40dd23a35cd4fb819d1dc22e2c6cdf0227f27e1",
+    "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/04486d0f8b106c3dacd3a78f-model.pt": "7a55e2e755306504c16c3f7522d07efd0cb78a1a530abb5c9024178b032007a0",
+    "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/domain-pool2-members/9ae657edf1fb2a3bca2e5f07/42-model.pt": "b02ea65a49342fa3693242f4ec7c9e5fbee793dd44a8fd293a7db01e0e2b7a71",
+    "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/domain-pool2-members/9ae657edf1fb2a3bca2e5f07/43-model.pt": "b9a634887b0d2f3b0ae6f495f77f34c3f3759c702af08f6c665a3eaade8874f4",
+    "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/domain-pool2-members/9ae657edf1fb2a3bca2e5f07/44-model.pt": "7e301d7a9feabba23e7e0bda769eadc84799e4c068973776f2e8415ae390e934"
+  },
+  "seed": 42,
+  "wall_seconds": 22.725325874998816
+}

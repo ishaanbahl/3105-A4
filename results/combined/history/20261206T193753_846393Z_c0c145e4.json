@@ -1,0 +1,61 @@
+{
+  "run_id": "20261206T193753_846393Z_c0c145e4",
+  "recorded_utc": "2026-12-06T19:37:53.846393+00:00",
+  "experiment": "spatial_pooling_adopted_replay",
+  "imported": false,
+  "execution_time_known": true,
+  "content_sha256": "464bffcc05ce92a4268d3dfa23fe2993fa6d051479659004b5f026174798eb53",
+  "source_file": "results/combined/spatial_pooling_adopted_replay.json",
+  "provenance": {
+    "git_commit": "62875e535d26b9e57a0fef70396210328f2e08a5",
+    "git_status": "M A4codes.py\n M README.md\n M requirements.txt\n M results/README.md\n M results/combined/experiment_ledger.csv\n?? experiments/combined/audit_score_bottleneck.py\n?? experiments/combined/bn_recalibration.py\n?? experiments/combined/spatial_pooling.py\n?? experiments/combined/summarize_bn_recalibration.py\n?? experiments/combined/summarize_spatial_pooling.py\n?? experiments/combined/summarize_spatial_pooling_followup.py\n?? experiments/combined/test_bn_recalibration.py\n?? experiments/combined/test_score_bottleneck.py\n?? experiments/combined/test_spatial_pooling.py\n?? experiments/combined/test_spatial_pooling_adoption.py\n?? experiments/combined/test_submission_compatibility.py\n?? experiments/combined/verify_spatial_pooling_adoption.py\n?? results/combined/bn_recalibration.csv\n?? results/combined/bn_recalibration.json\n?? results/combined/bn_recalibration_frozen.json\n?? results/combined/bn_recalibration_summary.md\n?? results/combined/bn_recalibration_warm.csv\n?? results/combined/bn_recalibration_warm.json\n?? results/combined/bn_recalibration_warm_frozen.json\n?? results/combined/colab_compatibility.md\n?? results/combined/history/20261206T072540_360171Z_462c2204.json\n?? results/combined/history/20261206T072645_180247Z_698533aa.json\n?? results/combined/history/20261206T085112_544042Z_4ac8b318.json\n?? results/combined/history/20261206T085122_559985Z_7247b9c3.json\n?? results/combined/history/20261206T180640_642509Z_d35e5ffb.json\n?? results/combined/history/20261206T185925_193665Z_bae66213.json\n?? results/combined/history/20261206T185942_529993Z_6ab44ea6.json\n?? results/combined/score_bottleneck_audit.json\n?? results/combined/score_bottleneck_audit_summary.md\n?? results/combined/spatial_pooling.csv\n?? results/combined/spatial_pooling.json\n?? results/combined/spatial_pooling_2x2_followup.csv\n?? results/combined/spatial_pooling_2x2_followup.json\n?? results/combined/spatial_pooling_2x2_followup_frozen.json\n?? results/combined/spatial_pooling_2x2_followup_protocol.json\n?? results/combined/spatial_pooling_2x2_followup_selection.json\n?? results/combined/spatial_pooling_2x2_followup_summary.md\n?? results/combined/spatial_pooling_2x2_followup_warm.csv\n?? results/combined/spatial_pooling_2x2_followup_warm.json\n?? results/combined/spatial_pooling_2x2_followup_warm_frozen.json\n?? results/combined/spatial_pooling_2x2_followup_warm_protocol.json\n?? results/combined/spatial_pooling_2x2_followup_warm_selection.json\n?? results/combined/spatial_pooling_frozen.json\n?? results/combined/spatial_pooling_notes.md\n?? results/combined/spatial_pooling_selection.json\n?? results/combined/spatial_pooling_summary.md\n?? results/combined/spatial_pooling_warm.csv\n?? results/combined/spatial_pooling_warm.json\n?? results/combined/spatial_pooling_warm_frozen.json\n?? results/combined/spatial_pooling_warm_selection.json",
+    "a4codes_sha256": "5b569def7a3d8911534bc8357c77a7beb8ac8bb157338a2b2bd05025c6c7f5d6",
+    "runner_sha256": "fa060d733598cc6d4b5fa9d13538df4b605b86641bf166e9ef9c68c7d64d0988",
+    "command": [
+      "experiments/combined/verify_spatial_pooling_adoption.py"
+    ],
+    "python": "3.12.16"
+  },
+  "payload": {
+    "rows": [
+      {
+        "configuration": "adopted-pool-2-7-public-api-cached-fits",
+        "n_models": 7,
+        "tau": 0.817628026008606,
+        "selected_fpr_budget": 0.03,
+        "training_seconds": 0.0,
+        "new_cnn_fits": 0,
+        "in_accuracy": 0.6978102326393127,
+        "object_only_in_accuracy": 0.7284671664237976,
+        "out_accuracy": 0.28977271914482117,
+        "object_only_out_accuracy": 0.46590909361839294,
+        "assignment_score": 0.6219011449813843
+      }
+    ],
+    "settings": {
+      "size": 64,
+      "resize_mode": "squish",
+      "arch": "small_pool2",
+      "epochs": 40,
+      "augment": [
+        "flip",
+        "color"
+      ],
+      "augmentation_settings": {
+        "color_jitter": 0.15
+      },
+      "label_smoothing": 0.1,
+      "n_models": 7,
+      "tta": true,
+      "tta_crop_scale": null,
+      "anti_weight": 0.3
+    },
+    "verification": "Public learn orchestration/refinement and compute_accuracy; training calls replaced only by verified compatible cached fits. Not a fresh 40-epoch retraining or Colab benchmark.",
+    "checkpoint_hashes_unchanged": true,
+    "all_parameter_and_bn_states_unchanged": true,
+    "threshold_recalibrated_inside_learn_only": true,
+    "production_adopted": true,
+    "seed": 42,
+    "wall_seconds": 15.04977329200483
+  }
+}

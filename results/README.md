@@ -31,12 +31,21 @@ experiment did not report that metric. Cached reruns are separate runs, not
 additional independent training evidence.
 
 ## Current adopted recipe
-`learn()` uses seven standard CNNs with flip + color jitter strength 0.15,
+`learn()` uses seven SmallCNNs with **2×2 spatial average pooling**
+(`arch="small_pool2"`) and flip + color jitter strength 0.15,
 including the temporary calibration ensemble, **anti_weight=0.3**, and
 least-likely-class gated predictions. Flip-only TTA and conservative
 FPR budgets from calibration D are retained.
 Object and domain loading sizes are now independent: object **64px/squish**,
 domain **64px/pad**. Neither larger experimental domain size was adopted.
+The object-only architecture factory uses the same partial constructor as the
+tested object 2×2 experiment. The three domain CNNs now also use **2×2 pooling**
+through `DOMAIN_SETTINGS["pool_size"] = 2`, with unchanged 128-dimensional
+embeddings. Default `SmallCNN` and direct trainer defaults remain 1×1 for
+backward compatibility; adaptive selection, augmentation and training losses
+are unchanged. The matched adopted configuration scores **0.627757**;
+see `combined/domain_pooling_adoption.md`. The previous object-only adoption
+scored **0.621901**; see `combined/spatial_pooling_adoption.md`.
 
 Upstream update `862869d` adds out-domain anti-top-class object training
 (`anti_weight=0.3`) and assigns gated predictions to the least likely class,
@@ -49,6 +58,97 @@ The production out-holdout calibration exposure is documented and corrected only
 in the isolated experiment; neither the fix nor a new weight has been adopted.
 
 ## Latest controlled comparisons
+- `combined/object_ensemble_calibration_summary.md` — training-only five-fold
+  aggregation screen: equal averaging **93/137**, shared temperature
+  **94/137**, shrunk member weights **93/137** correct. Temperature improves
+  OOF NLL **1.0172 → 0.9269**, but its sole corrected prediction occurs in
+  one fold; neither alternative meets the frozen conservative promotion rule.
+  Only baseline advances to evaluation, replaying **0.627757** exactly.
+  Zero CNN fitting or new image inference; **0.454s** screening and **0.361s**
+  initial replay excluding imports. Protocol, folds, OOF predictions, hashes
+  and immutable history saved. Production unchanged; all **133 tests** pass
+  in original and Colab-compatible environments. No evaluation-based tuning.
+- `combined/object_error_audit_summary.md` — current pre-gate object diagnosis:
+  **499/685 correct (72.85%)**, 186 errors. Of those errors, **95** have no
+  correct CNN member and **91** have at least one correct member overruled by
+  averaging; **83** rank the true class second. Ovens/radios and
+  pencils/screwdrivers account for 38 errors. Photo/icon and shape variation
+  appear in paired examples; small objects/clutter alone do not explain all
+  failures. Full confusion matrices, image records, voting/confidence
+  diagnostics and matched sheets saved. Zero fitting, new inference or
+  calibration; production/checkpoint hashes unchanged; all 122 tests pass
+  in original and Colab-compatible environments.
+- `combined/domain_checkpoints_summary.md` — snapshots at epochs
+  **5/10/15/20/25/30** from three matched trajectories, preserving the original
+  30-epoch learning-rate schedule. Training-only low-FPR validation selects
+  **30**, so no earlier snapshot advances to evaluation; score stays
+  **0.627757**. All three final CNN states match archived weights bit-for-bit.
+  Zero object training; **137.76s** shared experiment, **1.44s** exact zero-fit
+  replay. All 117 tests pass in original and Colab-compatible environments.
+  Full curves, frozen selection, trajectory hashes and history saved;
+  no production changes.
+- `combined/domain_error_audit_summary.md` — current fixed-model diagnosis:
+  **48/685** in false alarms (31 correct object predictions destroyed) and
+  **293/528** out misses. Errors correlate with background whiteness and
+  framing even within object classes. Training-holdout-only gray-to-white
+  padding stress test changes in flagged count **7 → 66/137**, with actual
+  content, weights and tau fixed; this is sensitivity evidence, not a new
+  accuracy result. Paired image sheets and per-image/class/property CSVs saved.
+  Zero fitting or calibration, production/checkpoint hashes unchanged;
+  all 113 tests pass in original and Colab-compatible environments.
+- `combined/domain_low_fpr_pooling_summary.md` — fixed-object, 2×2 factorial
+  domain comparison: baseline/low-FPR-selector **0.621901 / 0.621901**;
+  2×2-domain-pooling/both **0.627757 / 0.627757**. Both selectors retain the
+  raw three-CNN winner. Pooling improves held-out TPR at 2–5% FPR, but worsens
+  1% TPR, increases the AUC generalization gap, and raises evaluation FPR
+  **4.23% → 7.01%**. Three new domain CNNs, zero object retraining;
+  **102.66s** incremental wall and exact **1.67s** zero-fit replay.
+  All 101 tests pass in original and Colab-compatible environments.
+  Experiment and checkpoint hashes archived. Production was unchanged during
+  the experiment; 2×2 domain pooling was subsequently adopted at the user's
+  request, retaining the original selector and calibration policy.
+- `combined/spatial_pooling_2x2_followup_summary.md` — **evaluation-motivated
+  follow-up**, not the original training-only promotion. Seven-CNN 2×2 pooling
+  scores **0.621901** versus matched 1×1 **0.611146** (**+1.0755 points**).
+  Object-only in/out **72.8467% / 46.5909%**; gated
+  **69.7810% / 28.9773%**. Held-out in **67.8832%** versus **67.1533%**
+  (one image out of 137). Same tau **0.817628**, 3% budget, anti-loss,
+  augmentation, splits and domain predictions. Exactly eight additional CNNs;
+  **7.71min** local follow-up wall, projected all-fitting cost **15.01min**
+  from mixed historical/current timing, not a Colab measurement. All 86 tests
+  pass; zero-fit replay **1.94s**, 77 hits, six identical metric rows. At the
+  experiment's completion production remained 1×1; 2×2 was subsequently
+  adopted at the user's request. Prior study/checkpoint hashes are unchanged.
+- `combined/score_bottleneck_audit_summary.md` — cached diagnosis, **not new
+  fitting evidence**. Baseline **61.1146%** decomposes into **29.0511 points**
+  lost to raw in object errors, **2.7737** to net in gate damage, **7.0606**
+  to the residual out penalty. Removing the gate scores **57.6004%**.
+  Of 199 raw object errors, all seven miss 113; 86 have a correct member
+  that averaging fails to exploit. The training-only holdout shows the same
+  pattern (24 all-wrong / 21 potentially complementary). Raw diagnostics,
+  fixed-threshold comparisons, oracle caveats, source paths and history
+  are preserved. No production changes; 84 regression tests pass.
+- `combined/spatial_pooling_summary.md` — 1×1/2×2/4×4 object heads screened
+  with three matched seeds. Training-only validation promoted 4×4; seven-CNN
+  baseline/4×4 scores **0.611146 / 0.608652**. Object-only in accuracy improved
+  **70.9489% → 71.5328%**, but gated out accuracy rose enough to lower score.
+  Three-CNN 2×2 scored **0.618981** versus matched baseline **0.610388**;
+  it was not promoted and had no seven-CNN measurement in that study.
+  The separate follow-up above completes it; its 2×2 recipe has since been adopted.
+  The new constructor option leaves domain architecture/embeddings unchanged.
+  Twenty new object members, **19.96min** shared local research wall; baseline
+  weights reused. All 79 tests passed on original and Colab-matching packages;
+  five rows replayed exactly in **3.55s**, 51 cache hits. No default adoption.
+- `combined/bn_recalibration_summary.md` — forward-only in-domain BN reset/
+  recalculation on copies of the saved 0.3/7 checkpoints. Baseline/recalibrated
+  scores **0.611146 / 0.609631**; object-only in eval stayed **70.9489%**,
+  while gated out accuracy increased **27.6515% → 28.0303%**.
+  Held-out in accuracy improved **67.1533% → 68.6131%**, but that did not
+  improve evaluation score. Keep the original BN state. All 364 parameter
+  tensors across 14 CNN copies were unchanged; only 336 BN buffers changed.
+  No CNN fitting; BN work **18.03s**, shared wall **38.56s** on the updated
+  Python 3.13.16/PyTorch 2.14.1 stack, locally on MPS. All 74 tests passed;
+  exact non-timing replay verified with six cache hits. Production unchanged.
 - `combined/anti_weight_sweep_summary.md` — all six weights screened with three
   matched seeds; training-only promotions 0.75/0.1 tested at seven alongside
   0/0.3 controls. Corrected seven-model scores for **0 / 0.1 / 0.3 / 0.75**:

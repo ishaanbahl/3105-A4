@@ -1,0 +1,570 @@
+{
+  "configuration": "cached-baseline-error-audit-no-new-fit",
+  "baseline_score": 0.6111457642114577,
+  "assignment_score": 0.6111457642114577,
+  "in_accuracy": 0.6817518248175183,
+  "out_accuracy": 0.2765151515151515,
+  "fpr": 0.042335766423357665,
+  "fnr": 0.6723484848484849,
+  "training_seconds": 0.0,
+  "seed": 42,
+  "tau": 0.817628026008606,
+  "selected_fpr_budget": 0.03,
+  "domain_details": {
+    "in": {
+      "n": 685,
+      "object_correct": 486,
+      "gated_correct": 467,
+      "flagged": 29,
+      "correct_destroyed": 19,
+      "mistakes_rescued": 0,
+      "object_accuracy": 0.7094890510948905,
+      "gated_accuracy": 0.6817518248175183,
+      "all_least_likely_accuracy": 0.00291970802919708,
+      "mean_max_probability": 0.5376792156783333
+    },
+    "out": {
+      "n": 528,
+      "object_correct": 229,
+      "gated_correct": 146,
+      "flagged": 173,
+      "correct_destroyed": 85,
+      "mistakes_rescued": 2,
+      "object_accuracy": 0.4337121212121212,
+      "gated_accuracy": 0.2765151515151515,
+      "all_least_likely_accuracy": 0.020833333333333332,
+      "mean_max_probability": 0.3866312269572959
+    }
+  },
+  "score_loss_decomposition": {
+    "object_recognition_loss_pp": 29.051094890510953,
+    "net_in_gate_loss_pp": 2.7737226277372184,
+    "remaining_out_penalty_pp": 7.06060606060606
+  },
+  "scenarios": [
+    {
+      "name": "Current deployed policy",
+      "in_accuracy": 0.6817518248175183,
+      "out_accuracy": 0.2765151515151515,
+      "kind": "measured",
+      "assignment_score": 0.6111457642114577,
+      "score_change_pp": 0.0
+    },
+    {
+      "name": "No gate",
+      "in_accuracy": 0.7094890510948905,
+      "out_accuracy": 0.4337121212121212,
+      "kind": "cached counterfactual",
+      "assignment_score": 0.5760042026100419,
+      "score_change_pp": -3.5141561601415794
+    },
+    {
+      "name": "Remove net in-domain gate damage only",
+      "in_accuracy": 0.7094890510948905,
+      "out_accuracy": 0.2765151515151515,
+      "kind": "oracle diagnostic; requires knowing domains",
+      "assignment_score": 0.6388829904888299,
+      "score_change_pp": 2.7737226277372184
+    },
+    {
+      "name": "Out accuracy exactly 10%, current in unchanged",
+      "in_accuracy": 0.6817518248175183,
+      "out_accuracy": 0.1,
+      "kind": "theoretical headroom, not a deployable policy",
+      "assignment_score": 0.6817518248175183,
+      "score_change_pp": 7.060606060606056
+    },
+    {
+      "name": "Perfect domain labels, same least-likely rule",
+      "in_accuracy": 0.7094890510948905,
+      "out_accuracy": 0.020833333333333332,
+      "kind": "oracle diagnostic; no in images gated, all out images gated",
+      "assignment_score": 0.6778223844282238,
+      "score_change_pp": 6.6676620216766125
+    },
+    {
+      "name": "Raw in accuracy retained, out accuracy exactly 10%",
+      "in_accuracy": 0.7094890510948905,
+      "out_accuracy": 0.1,
+      "kind": "theoretical fixed-object reference, not a guaranteed attainable bound",
+      "assignment_score": 0.7094890510948905,
+      "score_change_pp": 9.834328688343275
+    }
+  ],
+  "training_fixed_threshold_diagnostics": [
+    {
+      "training_fpr_budget": 0.0,
+      "tau": Infinity,
+      "in_accuracy": 0.7094890510948905,
+      "out_accuracy": 0.4337121212121212,
+      "actual_fpr": 0.0,
+      "actual_fnr": 1.0,
+      "assignment_score": 0.5760042026100419,
+      "selected_in_production": false
+    },
+    {
+      "training_fpr_budget": 0.01,
+      "tau": 0.9083644151687622,
+      "in_accuracy": 0.7051094890510949,
+      "out_accuracy": 0.3693181818181818,
+      "actual_fpr": 0.00583941605839416,
+      "actual_fnr": 0.8333333333333334,
+      "assignment_score": 0.5973822163238223,
+      "selected_in_production": false
+    },
+    {
+      "training_fpr_budget": 0.02,
+      "tau": 0.8860437273979187,
+      "in_accuracy": 0.6992700729927007,
+      "out_accuracy": 0.3446969696969697,
+      "actual_fpr": 0.014598540145985401,
+      "actual_fnr": 0.7859848484848485,
+      "assignment_score": 0.6013912851139128,
+      "selected_in_production": false
+    },
+    {
+      "training_fpr_budget": 0.03,
+      "tau": 0.817628026008606,
+      "in_accuracy": 0.6817518248175183,
+      "out_accuracy": 0.2765151515151515,
+      "actual_fpr": 0.042335766423357665,
+      "actual_fnr": 0.6723484848484849,
+      "assignment_score": 0.6111457642114577,
+      "selected_in_production": true
+    },
+    {
+      "training_fpr_budget": 0.05,
+      "tau": 0.784091055393219,
+      "in_accuracy": 0.6715328467153284,
+      "out_accuracy": 0.2537878787878788,
+      "actual_fpr": 0.05693430656934306,
+      "actual_fnr": 0.6212121212121212,
+      "assignment_score": 0.6100176952001769,
+      "selected_in_production": false
+    }
+  ],
+  "object_diagnostics": {
+    "individual_models": [
+      {
+        "seed": 42,
+        "in_accuracy": 0.6846715328467153,
+        "out_accuracy": 0.42045454545454547,
+        "sole_correct_in_images": 9
+      },
+      {
+        "seed": 43,
+        "in_accuracy": 0.689051094890511,
+        "out_accuracy": 0.4318181818181818,
+        "sole_correct_in_images": 6
+      },
+      {
+        "seed": 44,
+        "in_accuracy": 0.672992700729927,
+        "out_accuracy": 0.4071969696969697,
+        "sole_correct_in_images": 9
+      },
+      {
+        "seed": 45,
+        "in_accuracy": 0.6613138686131387,
+        "out_accuracy": 0.4166666666666667,
+        "sole_correct_in_images": 3
+      },
+      {
+        "seed": 46,
+        "in_accuracy": 0.6686131386861314,
+        "out_accuracy": 0.4071969696969697,
+        "sole_correct_in_images": 8
+      },
+      {
+        "seed": 47,
+        "in_accuracy": 0.6715328467153284,
+        "out_accuracy": 0.38636363636363635,
+        "sole_correct_in_images": 9
+      },
+      {
+        "seed": 48,
+        "in_accuracy": 0.6642335766423357,
+        "out_accuracy": 0.4147727272727273,
+        "sole_correct_in_images": 3
+      }
+    ],
+    "pairwise": [
+      {
+        "seeds": [
+          42,
+          43
+        ],
+        "prediction_agreement": 0.7839416058394161,
+        "error_correlation": 0.6844282601757661
+      },
+      {
+        "seeds": [
+          42,
+          44
+        ],
+        "prediction_agreement": 0.7547445255474453,
+        "error_correlation": 0.6387020318804977
+      },
+      {
+        "seeds": [
+          42,
+          45
+        ],
+        "prediction_agreement": 0.7708029197080292,
+        "error_correlation": 0.6960283291712255
+      },
+      {
+        "seeds": [
+          42,
+          46
+        ],
+        "prediction_agreement": 0.7591240875912408,
+        "error_correlation": 0.6702760753147645
+      },
+      {
+        "seeds": [
+          42,
+          47
+        ],
+        "prediction_agreement": 0.7591240875912408,
+        "error_correlation": 0.6559331003502444
+      },
+      {
+        "seeds": [
+          42,
+          48
+        ],
+        "prediction_agreement": 0.7708029197080292,
+        "error_correlation": 0.6817470464337364
+      },
+      {
+        "seeds": [
+          43,
+          44
+        ],
+        "prediction_agreement": 0.7854014598540145,
+        "error_correlation": 0.7082381336184576
+      },
+      {
+        "seeds": [
+          43,
+          45
+        ],
+        "prediction_agreement": 0.7897810218978102,
+        "error_correlation": 0.7054528100596985
+      },
+      {
+        "seeds": [
+          43,
+          46
+        ],
+        "prediction_agreement": 0.7766423357664234,
+        "error_correlation": 0.699592791419953
+      },
+      {
+        "seeds": [
+          43,
+          47
+        ],
+        "prediction_agreement": 0.7635036496350365,
+        "error_correlation": 0.6650508660003068
+      },
+      {
+        "seeds": [
+          43,
+          48
+        ],
+        "prediction_agreement": 0.7985401459854015,
+        "error_correlation": 0.7177858462992686
+      },
+      {
+        "seeds": [
+          44,
+          45
+        ],
+        "prediction_agreement": 0.7635036496350365,
+        "error_correlation": 0.6649997885859505
+      },
+      {
+        "seeds": [
+          44,
+          46
+        ],
+        "prediction_agreement": 0.7518248175182481,
+        "error_correlation": 0.6463580009608467
+      },
+      {
+        "seeds": [
+          44,
+          47
+        ],
+        "prediction_agreement": 0.7562043795620438,
+        "error_correlation": 0.6587708146802457
+      },
+      {
+        "seeds": [
+          44,
+          48
+        ],
+        "prediction_agreement": 0.7766423357664234,
+        "error_correlation": 0.6970825453806927
+      },
+      {
+        "seeds": [
+          45,
+          46
+        ],
+        "prediction_agreement": 0.7576642335766424,
+        "error_correlation": 0.6823051711572865
+      },
+      {
+        "seeds": [
+          45,
+          47
+        ],
+        "prediction_agreement": 0.7693430656934307,
+        "error_correlation": 0.681720466295263
+      },
+      {
+        "seeds": [
+          45,
+          48
+        ],
+        "prediction_agreement": 0.781021897810219,
+        "error_correlation": 0.7322206249797787
+      },
+      {
+        "seeds": [
+          46,
+          47
+        ],
+        "prediction_agreement": 0.743065693430657,
+        "error_correlation": 0.636828845626994
+      },
+      {
+        "seeds": [
+          46,
+          48
+        ],
+        "prediction_agreement": 0.7503649635036497,
+        "error_correlation": 0.7012443260847682
+      },
+      {
+        "seeds": [
+          47,
+          48
+        ],
+        "prediction_agreement": 0.7401459854014598,
+        "error_correlation": 0.6743316945966586
+      }
+    ],
+    "mean_prediction_agreement": 0.7667709419534238,
+    "mean_error_correlation": 0.6809094080510668,
+    "correct_member_count_histogram": [
+      113,
+      47,
+      32,
+      28,
+      30,
+      34,
+      64,
+      337
+    ],
+    "all_seven_wrong_images": 113,
+    "any_member_correct_accuracy": 0.8350364963503649,
+    "ensemble_wrong_but_some_member_correct": 86,
+    "ensemble_correct_while_all_member_argmax_wrong": 0,
+    "top_k_accuracy": {
+      "1": 0.7094890510948905,
+      "2": 0.8291970802919708,
+      "3": 0.8875912408759125,
+      "5": 0.9635036496350365
+    },
+    "per_class": [
+      {
+        "class": "Radio",
+        "n": 56,
+        "object_errors": 32,
+        "object_accuracy": 0.42857142857142855,
+        "gated_accuracy": 0.39285714285714285
+      },
+      {
+        "class": "Mouse",
+        "n": 68,
+        "object_errors": 23,
+        "object_accuracy": 0.6617647058823529,
+        "gated_accuracy": 0.6470588235294118
+      },
+      {
+        "class": "Oven",
+        "n": 52,
+        "object_errors": 23,
+        "object_accuracy": 0.5576923076923077,
+        "gated_accuracy": 0.5384615384615384
+      },
+      {
+        "class": "Monitor",
+        "n": 85,
+        "object_errors": 22,
+        "object_accuracy": 0.7411764705882353,
+        "gated_accuracy": 0.6705882352941176
+      },
+      {
+        "class": "Desk_Lamp",
+        "n": 52,
+        "object_errors": 21,
+        "object_accuracy": 0.5961538461538461,
+        "gated_accuracy": 0.5192307692307693
+      },
+      {
+        "class": "Pencil",
+        "n": 79,
+        "object_errors": 20,
+        "object_accuracy": 0.7468354430379747,
+        "gated_accuracy": 0.7088607594936709
+      },
+      {
+        "class": "Screwdriver",
+        "n": 63,
+        "object_errors": 19,
+        "object_accuracy": 0.6984126984126984,
+        "gated_accuracy": 0.6984126984126984
+      },
+      {
+        "class": "Alarm_Clock",
+        "n": 73,
+        "object_errors": 18,
+        "object_accuracy": 0.7534246575342466,
+        "gated_accuracy": 0.7397260273972602
+      },
+      {
+        "class": "Refrigerator",
+        "n": 58,
+        "object_errors": 15,
+        "object_accuracy": 0.7413793103448276,
+        "gated_accuracy": 0.7413793103448276
+      },
+      {
+        "class": "Bike",
+        "n": 99,
+        "object_errors": 6,
+        "object_accuracy": 0.9393939393939394,
+        "gated_accuracy": 0.9292929292929293
+      }
+    ],
+    "largest_confusions": [
+      {
+        "actual": "Radio",
+        "predicted": "Oven",
+        "count": 14
+      },
+      {
+        "actual": "Pencil",
+        "predicted": "Screwdriver",
+        "count": 10
+      },
+      {
+        "actual": "Monitor",
+        "predicted": "Oven",
+        "count": 9
+      },
+      {
+        "actual": "Screwdriver",
+        "predicted": "Pencil",
+        "count": 9
+      },
+      {
+        "actual": "Oven",
+        "predicted": "Radio",
+        "count": 8
+      },
+      {
+        "actual": "Radio",
+        "predicted": "Bike",
+        "count": 8
+      },
+      {
+        "actual": "Oven",
+        "predicted": "Refrigerator",
+        "count": 7
+      },
+      {
+        "actual": "Alarm_Clock",
+        "predicted": "Bike",
+        "count": 6
+      },
+      {
+        "actual": "Mouse",
+        "predicted": "Alarm_Clock",
+        "count": 6
+      },
+      {
+        "actual": "Alarm_Clock",
+        "predicted": "Radio",
+        "count": 5
+      },
+      {
+        "actual": "Desk_Lamp",
+        "predicted": "Mouse",
+        "count": 5
+      },
+      {
+        "actual": "Mouse",
+        "predicted": "Screwdriver",
+        "count": 5
+      },
+      {
+        "actual": "Mouse",
+        "predicted": "Pencil",
+        "count": 4
+      },
+      {
+        "actual": "Oven",
+        "predicted": "Monitor",
+        "count": 4
+      },
+      {
+        "actual": "Refrigerator",
+        "predicted": "Oven",
+        "count": 4
+      }
+    ]
+  },
+  "training_holdout_diagnostics": {
+    "n": 137,
+    "temporary_fitting_accuracy": 0.9871794581413269,
+    "heldout_accuracy": 0.6715328467153284,
+    "any_member_correct_accuracy": 0.8248175182481752,
+    "all_seven_wrong_images": 24,
+    "ensemble_wrong_but_some_member_correct": 21
+  },
+  "provenance": {
+    "baseline": "spatial_pooling.json: pool-1-7",
+    "evaluation_data_signature": "d8addfbfddcc3ceabca973ec",
+    "training_data_signature": "f3cf09983ca57207883e26f2",
+    "prediction_paths": [
+      "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/9e86c4c8353d71f5c9a0c267-evaluation.pt",
+      "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/5e85977f0725d2c4b02f5301-evaluation.pt",
+      "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/953ca51fc3a1b52b0a5d4b66-evaluation.pt",
+      "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/3940ffa88a15343d361a0cfb-evaluation.pt",
+      "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/f2ef29e0d1d75c0c2e306bcf-evaluation.pt",
+      "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/ec7cc5f67a7ba05f9e863e5b-evaluation.pt",
+      "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/230da672f6d00020d0ebd7e6-evaluation.pt"
+    ],
+    "temporary_prediction_paths": [
+      "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/cd33e10440f513a41d8cc020-training.pt",
+      "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/11b93285908839bbc8b223ca-training.pt",
+      "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/9fd4d363149e34b9842cfa99-training.pt",
+      "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/7c82c5fea0c2cf3da96614c9-training.pt",
+      "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/f98ed687605e80817bc2c40a-training.pt",
+      "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/3643ccf9cf065e6a137e8c06-training.pt",
+      "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/spatial-pooling/15ba703fbc9b4ea449226135/c00970803f0590e2d2430974-training.pt"
+    ],
+    "domain_evaluation_predictions": "/Users/ishaanbahl/COMP3105/3105-A4/results/combined/.cache/48bf96d9f59a4e115b0f9674/f39e0fc3fcade2b95bed8c25/eval-predictions-d8addfbfddcc3ceabca973ec.pt",
+    "new_training": false,
+    "thresholds_recalibrated": false,
+    "production_changed": false,
+    "limitation": "Evaluation-label diagnosis only; not training data or an adaptive selector. Single previously reused evaluation set; oracle scenarios are not promised gains. Preserves existing production out-holdout anti-loss exposure."
+  },
+  "wall_seconds": 0.38148933299817145
+}

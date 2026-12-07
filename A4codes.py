@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -29,7 +30,6 @@ PAD_COLOR = (128, 128, 128)
 AUGMENTATIONS = ("trivial", "flip", "crop", "color", "rotation", "translation")
 CROP_SCALE = (0.6, 1.0)
 COLOR_JITTER = 0.3
-_TRIVIAL_AUGMENT = v2.TrivialAugmentWide()
 FPR_BUDGETS: tuple[float, ...] = (0.0, 0.05, 0.10, 0.15, 0.20, 0.30)
 GATE_FPR_BUDGETS: tuple[float, ...] = (0.0, 0.01, 0.02, 0.03, 0.05)
 TPR_AT_FPR_TARGETS: tuple[float, ...] = (0.01, 0.02, 0.05)
@@ -107,8 +107,9 @@ def _uniform(n: int, low: float, high: float, device: torch.device, cols: int = 
 
 
 def _trivial_augment(x: torch.Tensor) -> torch.Tensor:
+    transform = v2.TrivialAugmentWide()
     u8 = (x.clamp(0, 1) * 255).round().to(torch.uint8).cpu()
-    out = torch.stack([_TRIVIAL_AUGMENT(img) for img in u8])
+    out = torch.stack([transform(img) for img in u8])
     return out.to(x.device).float() / 255.0
 
 
@@ -236,10 +237,13 @@ class SmallCNN(nn.Module):
         width: int = 32,
         dropout: float = 0.3,
         num_blocks: int = 4,
+        pool_size: int = 1,
     ):
         super().__init__()
         if num_blocks < 1:
             raise ValueError("num_blocks must be >= 1")
+        if not isinstance(pool_size, int) or pool_size < 1:
+            raise ValueError("pool_size must be a positive integer")
         blocks = []
         c_in = 3
         for i in range(num_blocks):
@@ -248,10 +252,10 @@ class SmallCNN(nn.Module):
             c_in = c_out
         self.features = nn.Sequential(*blocks)
         self.head = nn.Sequential(
-            nn.AdaptiveAvgPool2d(1),
+            nn.AdaptiveAvgPool2d(pool_size),
             nn.Flatten(),
             nn.Dropout(dropout),
-            nn.Linear(c_in, num_classes),
+            nn.Linear(c_in * pool_size**2, num_classes),
         )
 
     def embed(self, x: torch.Tensor) -> torch.Tensor:
@@ -300,7 +304,15 @@ class SmallResNet(nn.Module):
         return self.head(self.features(x))
 
 
-ARCHITECTURES = {"small": SmallCNN, "resnet": SmallResNet}
+def _small_pool2(*args: Any, **kwargs: Any) -> SmallCNN:
+    return partial(SmallCNN, pool_size=2)(*args, **kwargs)
+
+
+ARCHITECTURES = {
+    "small": SmallCNN,
+    "small_pool2": _small_pool2,
+    "resnet": SmallResNet,
+}
 
 
 @dataclass
@@ -541,10 +553,11 @@ def _train_one_domain_net(
     augmentation_settings: dict[str, Any] | None = None,
     mean: torch.Tensor | None = None,
     std: torch.Tensor | None = None,
+    pool_size: int = 1,
 ) -> SmallCNN:
     torch.manual_seed(seed)
     net = SmallCNN(
-        num_classes=2, width=width, num_blocks=num_blocks, dropout=dropout
+        num_classes=2, width=width, num_blocks=num_blocks, dropout=dropout, pool_size=pool_size
     ).to(device)
     optimizer = torch.optim.Adam(net.parameters(), lr=lr, weight_decay=weight_decay)
     steps_per_epoch = max(1, (len(train_idx) + batch_size - 1) // batch_size)
@@ -615,6 +628,7 @@ def train_domain_classifier(
     dropout: float = 0.3,
     score_mode: str = "proba",
     ensemble_seeds: Sequence[int] | None = None,
+    pool_size: int = 1,
 ) -> DomainClassifier:
     if score_mode not in DOMAIN_SCORE_MODES:
         raise ValueError(f"score_mode must be one of {DOMAIN_SCORE_MODES}")
@@ -666,6 +680,7 @@ def train_domain_classifier(
             lr=lr,
             weight_decay=weight_decay,
             seed=int(s),
+            pool_size=pool_size,
         )
         for s in ensemble_seeds
     ]
@@ -1144,6 +1159,7 @@ def train_domain_adaptive(
     reuse_backbone: DomainClassifier | None = None,
     augmentation: tuple[str, ...] = (),
     augmentation_settings: dict[str, Any] | None = None,
+    pool_size: int = 1,
 ) -> DomainClassifier:
     if ensemble_seeds is None:
         ensemble_seeds = (seed, seed + 1, seed + 2)
@@ -1194,7 +1210,9 @@ def train_domain_adaptive(
         if (reuse_backbone.size != size or reuse_backbone.resize_mode != resize_mode
                 or not torch.allclose(reuse_backbone.mean, mean.cpu(), atol=1e-7, rtol=0)
                 or not torch.allclose(reuse_backbone.std, std.cpu(), atol=1e-7, rtol=0)
-                or len(reuse_backbone.all_nets()) != len(ensemble_seeds)):
+                or len(reuse_backbone.all_nets()) != len(ensemble_seeds)
+                or any(net.head[0].output_size not in (pool_size, (pool_size, pool_size))
+                       for net in reuse_backbone.all_nets())):
             raise ValueError("Cached backbone metadata/statistics do not match this fit")
     nets = [net.to(device).eval() for net in reuse_backbone.all_nets()] if reuse_backbone else [
         _train_one_domain_net(
@@ -1210,6 +1228,7 @@ def train_domain_adaptive(
             lr=lr,
             weight_decay=weight_decay,
             seed=int(s),
+            pool_size=pool_size,
             **({"augmentation": augmentation, "augmentation_settings": augmentation_settings,
                 "mean": mean, "std": std} if augmentation else {}),
         )
@@ -1659,20 +1678,21 @@ def domain_accuracy(
 
 
 
-OBJECT_SETTINGS: dict[str, Any] = dict(
-    size=OBJECT_IMAGE_SIZE,
-    resize_mode="squish",
-    epochs=40,
-    augment=("flip", "color"),
-    augmentation_settings={"color_jitter": 0.15},
-    label_smoothing=0.1,
-    n_models=7,
-    tta=True,
-    tta_crop_scale=None,
-    anti_weight=0.3,
-)
+OBJECT_SETTINGS: dict[str, Any] = {
+    "size": OBJECT_IMAGE_SIZE,
+    "resize_mode": "squish",
+    "arch": "small_pool2",
+    "epochs": 40,
+    "augment": ("flip", "color"),
+    "augmentation_settings": {"color_jitter": 0.15},
+    "label_smoothing": 0.1,
+    "n_models": 7,
+    "tta": True,
+    "tta_crop_scale": None,
+    "anti_weight": 0.3,
+}
 
-DOMAIN_SETTINGS: dict[str, Any] = dict(size=DOMAIN_IMAGE_SIZE, resize_mode="pad")
+DOMAIN_SETTINGS: dict[str, Any] = {"size": DOMAIN_IMAGE_SIZE, "resize_mode": "pad", "pool_size": 2}
 
 
 @dataclass

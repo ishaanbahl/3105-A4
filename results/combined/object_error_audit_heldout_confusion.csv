@@ -1,0 +1,11 @@
+actual,Alarm_Clock,Bike,Desk_Lamp,Monitor,Mouse,Oven,Pencil,Radio,Refrigerator,Screwdriver
+Alarm_Clock,8,0,0,1,3,1,1,1,0,0
+Bike,1,19,0,0,0,0,0,0,0,0
+Desk_Lamp,1,0,4,0,1,0,1,1,1,1
+Monitor,0,0,0,14,1,0,0,1,1,0
+Mouse,2,0,1,0,11,0,0,0,0,0
+Oven,0,0,0,0,0,8,1,1,0,0
+Pencil,0,2,0,0,0,0,11,0,0,3
+Radio,1,3,0,0,0,1,1,5,0,0
+Refrigerator,0,1,1,1,0,1,1,0,6,0
+Screwdriver,0,0,1,0,2,0,1,0,2,7
